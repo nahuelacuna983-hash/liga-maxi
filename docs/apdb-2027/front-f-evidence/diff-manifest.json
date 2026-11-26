@@ -1,0 +1,96 @@
+{
+  "base": "88d61741b52e8ac93c3f4c47342a9661bb4c2b86",
+  "head": "4bb0dbc827ce923c1b0c2f18b32ba14a99d3b313",
+  "files": [
+    {
+      "status": "M",
+      "file": ".gitignore",
+      "sha256": "35cfb7b0aec1dcbf5af169e715f3b4a4f324fe64f8956ebe518d0bee2f873227"
+    },
+    {
+      "status": "M",
+      "file": "app_online.js",
+      "sha256": "de565bceec03072c677f9afa3161855b249eae3b57b376510ac3c12e3a1829c9"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_E_CIERRE_TECNICO.md",
+      "sha256": "f69e4feb737e950ad25ecd6ef5885a4632513ba76be78a579af20b7abc60b571"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/.gitattributes",
+      "sha256": "b6c8a5f0a790a414ade70245d11c0db43b0b57bb031629a17d86daa44f24e9b2"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/SHA256SUMS.txt",
+      "sha256": "fda8369898a31d7b7c8341778ddb50542ba0c7afa53c72a87535951c65ce3531"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-client.json",
+      "sha256": "97de9aa0702e2fa9e02e90bdd9f8210dff9599f88d1cab0bb5a19e8828b39008"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-desktop.json",
+      "sha256": "4e615f693a8911f8aefb81cc38ef2012e7224d0d74ddaf589e15471d9da35bac"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-desktop.png",
+      "sha256": "490864b7847160fcfb9f3fd58cb5536d2e700d51367fd5b8dce3711ff7cab4f8"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-mobile.json",
+      "sha256": "0795fa442fed177973a69fba54a477f42c6605da3a0c227db66d706614a7fffe"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-mobile.png",
+      "sha256": "efc01e05996a863370d9267d6258530623aec0813993fc39dfabad31d3d68cbc"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-package.json",
+      "sha256": "d3c2a135223f959c9a5d9cb05f835086205b9d301b70d74f8d968dc1dc67c88b"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-pg.json",
+      "sha256": "9785f7dcfcbec7c7ad6527519f904bf3753c3255fd46d93aa4185d862a725bb3"
+    },
+    {
+      "status": "A",
+      "file": "supabase/patches/front-e-result-scope-review.sql",
+      "sha256": "a97a6bef854293a98766ac29f89a56a79deae657b5812c1b59ee024b933398ee"
+    },
+    {
+      "status": "M",
+      "file": "tests/apdb-institutional-js-enabled.spec.cjs",
+      "sha256": "a831c8ef90ae79f12a524789274dccc2c812ae1b427c995a311e7347efeee0cb"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/browser.spec.cjs",
+      "sha256": "44c98a2c44b37dc278db18ac6f48b6e6b905d56bde1b886c9273de4049ca49b3"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/client-audit.cjs",
+      "sha256": "7597b7fc0f0431f187f597cd9e341e56a5d15dfe3d7aa71577be20b8acc43594"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/pg-audit.cjs",
+      "sha256": "81c7daf54ca157a7a488d7000cfceef07ef499dd6829df09eb395a484c340ff8"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/playwright.config.cjs",
+      "sha256": "40ed2b2478cff619898dc9be34dca51ae8012f3f1b30d004785ec6899c65fe7b"
+    }
+  ]
+}

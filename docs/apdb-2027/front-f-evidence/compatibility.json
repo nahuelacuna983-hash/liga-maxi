@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "engine": "postgres (PostgreSQL) 17.12",
+  "rpcSignaturesAndGrantsUnchanged": true,
+  "rlsPoliciesUnchanged": true,
+  "patchRepeatApplication": true,
+  "positive": 8,
+  "negative": 15,
+  "administrativeOnboardingOutsideAssignedTournament": true,
+  "correctionOnlyAssociationDeniedPlayoffs": true,
+  "remoteState": "not observed",
+  "catalog": [
+    {
+      "proname": "apdb_admin_actor_for_category",
+      "args": "p_categoria_id uuid",
+      "result": "app_users",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "proname": "apdb_association_update_result",
+      "args": "p_match_id uuid, p_home_score integer, p_away_score integer, p_result_state text, p_action text",
+      "result": "partidos",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "proname": "apdb_save_result",
+      "args": "p_match_id uuid, p_home_score integer, p_away_score integer",
+      "result": "partidos",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    }
+  ]
+}
