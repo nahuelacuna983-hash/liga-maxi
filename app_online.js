@@ -24,7 +24,7 @@ const APP_CONFIG = {
   organizacionActiva: {
     id: "apdb",
     nombre: "APdB",
-    torneoLabel: "Liga Maxi",
+    torneoLabel: window.APDB_STAGING === true ? "Temporada 2027" : "Liga Maxi",
     storageSlug: "apdb"
   }
 };
@@ -111,10 +111,11 @@ function claveProgramacionEmailDestino() {
 }
 
 function claveSimulacionesPlanner() {
-  return `${APP_CONFIG.producto.storageRoot}_${SUPABASE_URL}_${APP_CONFIG.organizacionActiva.id}_${TORNEO_ID}_planner_simulaciones_v2`;
+  return `${APP_CONFIG.producto.storageRoot}_${SUPABASE_URL}_${APP_CONFIG.organizacionActiva.id}_${TORNEO_ID}_${estado.authUser?.id || "anon"}_planner_simulaciones_v3`;
 }
 
 function leerCachePublica(tipo, nombreCategoria, maxEdadMs = 10 * 60 * 1000) {
+  if (window.APDB_STAGING === true) return null;
   try {
     const raw = localStorage.getItem(claveCachePublica(tipo, nombreCategoria));
     if (!raw) return null;
@@ -128,6 +129,7 @@ function leerCachePublica(tipo, nombreCategoria, maxEdadMs = 10 * 60 * 1000) {
 }
 
 function guardarCachePublica(tipo, nombreCategoria, data) {
+  if (window.APDB_STAGING === true) return;
   try {
     localStorage.setItem(claveCachePublica(tipo, nombreCategoria), JSON.stringify({
       timestamp: Date.now(),
@@ -138,23 +140,26 @@ function guardarCachePublica(tipo, nombreCategoria, data) {
   }
 }
 
-async function cargarTorneoActivo() {
+async function cargarTorneoActivo(torneoPreferido = null) {
+  const contextoDescubrimiento = capturarContextoPrivado();
   // Institutional discovery must never select another organizer's newest tournament.
   let organizacionId = null;
   if (window.APDB_STAGING === true) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
       .select("id").eq("slug", APP_CONFIG.organizacionActiva.storageSlug).maybeSingle();
+    if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
     if (error || !organizacion?.id) {
       limpiarEstadoPrivadoAuth(); estado.torneoActivo = null; TORNEO_ID = "";
       throw new Error("Organizacion institucional no disponible.");
     }
     organizacionId = organizacion.id;
     APP_CONFIG.organizacionActiva.id = organizacionId;
+    contextoDescubrimiento.organizacion = organizacionId;
   }
   const consultarTorneos = () => {
-    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado");
+    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado, public_visible");
     if (organizacionId) query = query.eq("organizacion_id", organizacionId);
-    if (window.APDB_STAGING === true && window.APDB_TOURNAMENT_ID) query = query.eq("id", window.APDB_TOURNAMENT_ID);
+    if (window.APDB_STAGING === true && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
     return query;
   };
   const { data: torneosTrabajo, error: errorTrabajo } = await consultarTorneos()
@@ -162,6 +167,7 @@ async function cargarTorneoActivo() {
     .order("created_at", { ascending: false })
     .limit(1);
 
+  if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
   if (errorTrabajo) {
     console.warn("No se pudo cargar torneo de trabajo:", errorTrabajo.message);
   }
@@ -169,10 +175,11 @@ async function cargarTorneoActivo() {
   estado.torneoTrabajo = torneosTrabajo?.[0] || null;
 
   const { data: torneosVisibles, error: errorVisibles } = await consultarTorneos()
-    .in("estado", ["publicado", "en_juego"])
+    .in("estado", ["publicado", "en_juego", "finalizado"])
     .order("created_at", { ascending: false })
     .limit(1);
 
+  if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
   if (errorVisibles) {
     console.warn("No se pudo cargar torneo visible:", errorVisibles.message);
   }
@@ -190,14 +197,16 @@ async function cargarTorneoActivo() {
   // browser-supplied or newly hardcoded identifier.
   if (!torneo) {
     const { data: torneosConContenido, error: errorContenido } = await consultarTorneos()
-      .in("estado", ["borrador", "activo", "publicado", "en_juego"])
+      .in("estado", ["borrador", "activo", "publicado", "en_juego", "finalizado"])
       .order("created_at", { ascending: false })
       .limit(20);
 
+    if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
     if (errorContenido) {
       console.warn("No se pudieron descubrir torneos persistidos:", errorContenido.message);
     } else {
-      for (const candidato of torneosConContenido || []) {
+      if (estado.authUser && torneosConContenido?.length) torneo = torneosConContenido[0];
+    for (const candidato of torneo ? [] : torneosConContenido || []) {
         if (await contarPartidosTorneo(candidato.id)) {
           torneo = candidato;
           break;
@@ -211,15 +220,18 @@ async function cargarTorneoActivo() {
       .eq("id", TORNEO_ID_FALLBACK)
       .maybeSingle();
 
+    if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
     if (errorFallback) {
       console.warn("No se pudo cargar torneo fallback:", errorFallback.message);
     }
     torneo = fallback || null;
   }
 
+  if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
   if (!torneo && window.APDB_STAGING === true) {
     limpiarEstadoPrivadoAuth(); estado.torneoActivo = null; TORNEO_ID = "";
-    throw new Error("No hay torneo institucional disponible en el alcance seleccionado.");
+    if (window.APDB_TOURNAMENT_ID) throw new Error("No hay torneo institucional disponible en el alcance seleccionado.");
+    return null;
   }
   if (torneo?.id) {
     const torneoAnterior = TORNEO_ID;
@@ -603,18 +615,22 @@ function inicializarNavegacionAsociacion() {
 }
 
 async function cargarCategorias() {
+  const contexto = capturarContextoPrivado();
+  if (window.APDB_STAGING === true && !TORNEO_ID) { estado.categorias = []; return []; }
   const { data, error } = await supabaseClient
     .from("categorias")
     .select("id, nombre, torneo_id, estado, formato, playoffs, clasificados, dia_juego, fecha_inicio, fecha_fin, frecuencia, fechas_bloqueadas, series_playoff")
     .eq("torneo_id", TORNEO_ID)
     .order("nombre", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     throw new Error(`No se pudieron cargar las categorías: ${error.message}`);
   }
 
   const categorias = deduplicarCategoriasPorNombre(data || []);
   const conteoPartidos = await contarPartidosPorCategoria(categorias.map((cat) => cat.id));
+  if (!contextoPrivadoVigente(contexto)) return [];
   const categoriasConPartidos = categorias.filter((cat) => (conteoPartidos[cat.id] || 0) > 0);
   estado.categorias = categoriasConPartidos.length ? categoriasConPartidos : categorias;
   guardarCachePublica("categorias", TORNEO_ID, estado.categorias);
@@ -854,7 +870,7 @@ async function cargarPermisosUsuarioActual() {
     return [];
   }
 
-  return (data || []).filter((permiso) => permiso.active !== false && (!permiso.torneo_id || permiso.torneo_id === TORNEO_ID));
+  return (data || []).filter((permiso) => permiso.active !== false);
 }
 
 function delegadoDesdePermisos(permisos, respaldo = null) {
@@ -3711,6 +3727,7 @@ function renderAccionDocumentoDelegado(documento) {
 }
 
 async function cargarPartidosCategoria(nombreCategoria) {
+  const contexto = capturarContextoPrivado();
   const { data, error } = await supabaseClient
     .from("partidos")
     .select(`
@@ -3723,8 +3740,6 @@ async function cargarPartidosCategoria(nombreCategoria) {
       fecha,
       libre,
       estado_resultado,
-      cargado_por,
-      cargado_en,
       categoria_id,
       categorias!inner(nombre, torneo_id)
     `)
@@ -3732,6 +3747,7 @@ async function cargarPartidosCategoria(nombreCategoria) {
     .eq("categorias.torneo_id", TORNEO_ID)
     .order("created_at", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     throw new Error(`No se pudieron cargar los partidos de ${nombreCategoria}: ${error.message}`);
   }
@@ -3742,6 +3758,7 @@ async function cargarPartidosCategoria(nombreCategoria) {
 }
 
 async function cargarResultadosPlayoffCategoria(nombreCategoria, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!force && estado.playoffsPorCategoria[nombreCategoria]) {
     return estado.playoffsPorCategoria[nombreCategoria];
   }
@@ -3754,11 +3771,12 @@ async function cargarResultadosPlayoffCategoria(nombreCategoria, force = false) 
 
   const { data, error } = await supabaseClient
     .from("playoff_matches")
-    .select("*")
+    .select("id,categoria_id,categoria_nombre,fase,llave,titulo,orden,partido_numero,fecha,local,visitante,puntos_local,puntos_visitante,estado,created_at,updated_at")
     .eq("categoria_id", categoria.id)
     .order("orden", { ascending: true })
     .order("partido_numero", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar resultados de playoffs:", error.message);
     estado.playoffsPorCategoria[nombreCategoria] = [];
@@ -3770,6 +3788,7 @@ async function cargarResultadosPlayoffCategoria(nombreCategoria, force = false) 
 }
 
 async function cargarProgramacionCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
   if (!force && estado.programacionPorCategoriaId[categoriaId]) {
     return estado.programacionPorCategoriaId[categoriaId];
@@ -3777,11 +3796,12 @@ async function cargarProgramacionCategoria(categoriaId, force = false) {
 
   const { data, error } = await supabaseClient
     .from("match_schedules")
-    .select("*")
+    .select("id,partido_id,categoria_id,categoria_nombre,jornada,local,visitante,fecha_partido,hora,cancha,estado,created_at,updated_at")
     .eq("categoria_id", categoriaId)
     .order("jornada", { ascending: true })
     .order("hora", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudo cargar programacion:", error.message);
     estado.programacionPorCategoriaId[categoriaId] = [];
@@ -5016,6 +5036,7 @@ function inicializarDatosInternosEnSegundoPlano(categoriaInicial) {
         }
       }
       await inicializarSesionAuth();
+      if (!TORNEO_ID) return;
       await cargarRequisitosDocumentales();
       await refrescarCategoria(categoriaInicial, {
         actualizarPublico: false,
@@ -5830,6 +5851,7 @@ async function subirDocumentoJugadorDelegado(event) {
 }
 
 async function desbloquearDelegado() {
+  if (window.APDB_STAGING === true) { setStatus($("delegado-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
   const clave = $("delegado-clave").value.trim();
   const status = $("delegado-status");
 
@@ -6438,8 +6460,14 @@ async function guardarResultadoPlayoffAsociacion(event) {
     updated_at: new Date().toISOString()
   };
 
+  const existente = (estado.playoffsPorCategoria[categoriaNombre] || []).find(p => p.fase === payload.fase && p.llave === payload.llave && Number(p.partido_numero) === payload.partido_numero);
+  if (usaRpcResultadosSeguros() && (!existente?.id || existente.local !== local || existente.visitante !== visitante)) {
+    button.disabled = false;
+    setStatus(status,"Primero guarda la estructura autorizada del cruce; este boton solo guarda el resultado.","warn");
+    return;
+  }
   const { error } = usaRpcResultadosSeguros()
-    ? await supabaseClient.rpc("apdb_upsert_playoff_match", { p_payload: payload })
+    ? await supabaseClient.rpc("apdb_set_playoff_result", { p_match_id: existente.id, p_home_score: puntosLocal, p_away_score: puntosVisitante })
     : await supabaseClient
       .from("playoff_matches")
       .upsert(payload, { onConflict: "categoria_id,fase,llave,partido_numero" });
@@ -6462,7 +6490,7 @@ async function guardarResultadoPlayoffAsociacion(event) {
     user: estado.usuarioAsociacion?.display_name || "Asociacion",
     role: estado.usuarioAsociacion?.role || "asociacion"
   });
-  setStatus(status, "Resultado de playoff guardado y visible en la llave publica.", "ok");
+  setStatus(status, "Resultado guardado. La visibilidad depende de la publicacion del torneo.", "ok");
 }
 
 function obtenerFilasProgramacion(nombreCategoria) {
@@ -6583,7 +6611,7 @@ function renderSesionAuth() {
   const permiso = estado.permisosAuth?.[0];
   if (!estado.authUser) {
     bar.className = "auth-session-bar is-off";
-    bar.innerHTML = `<span>Sin usuario iniciado. El acceso por claves sigue disponible durante la migracion.</span>`;
+    bar.innerHTML = window.APDB_STAGING === true ? `<span>Sin usuario iniciado. Ingresa con tu cuenta institucional en Acceso.</span>` : `<span>Sin usuario iniciado. El acceso por claves sigue disponible durante la migracion.</span>`;
     if ($("auth-logout")) $("auth-logout").disabled = true;
     return;
   }
@@ -6596,9 +6624,18 @@ function renderSesionAuth() {
   if ($("auth-logout")) $("auth-logout").disabled = false;
 }
 
-async function aplicarPermisosAutenticados(permisos) {
+async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
+  const usuarioInicial = estado.authUser?.id;
+  if (window.APDB_STAGING === true && usuarioInicial) {
+    await cargarTorneoActivo(torneoPreferido || (permisos || []).find(p => p.torneo_id)?.torneo_id || null);
+    if (estado.authUser?.id !== usuarioInicial) return;
+    await cargarCategorias();
+    if (estado.authUser?.id !== usuarioInicial) return;
+    for (const id of ['publico-categoria','fecha-categoria','delegado-categoria']) poblarSelectCategorias(id,estado.categorias);
+  }
   const contexto = capturarContextoPrivado();
-  estado.permisosAuth = permisos || [];
+  permisos = (permisos || []).filter(p => !p.torneo_id || p.torneo_id === TORNEO_ID);
+  estado.permisosAuth = permisos;
   const status = $("auth-status");
 
   if (!estado.authUser) {
@@ -6622,6 +6659,7 @@ async function aplicarPermisosAutenticados(permisos) {
     estado.asociacionDesbloqueada = true;
     estado.usuarioAsociacion = permisos[0];
     aplicarBloqueoAsociacion();
+    prepararControlPublicacionTorneo();
     // The association panel may have initialized before Auth completed.
     // Reconcile its category selector once the authenticated identity is known.
     await inicializarAsociacion();
@@ -6695,11 +6733,16 @@ async function cerrarSesionAuth() {
   estado.authUser = null;
   setStatus($("auth-status"), "Sesion cerrada.", "ok");
   renderSesionAuth();
+  if (window.APDB_STAGING === true) window.location.reload();
 }
 
 function limpiarEstadoPrivadoAuth() {
   estado.sesionPrivadaVersion = (estado.sesionPrivadaVersion || 0) + 1;
   estado.permisosAuth = [];
+  if (window.APDB_STAGING === true) {
+    estado.categorias = [];
+    for (const id of ['publico-fixture','publico-tabla-wrap','publico-playoffs']) if ($(id)) $(id).textContent = '';
+  }
   estado.requisitosDocumentales = [];
   estado.filasDocumentacionAsociacion = [];
   estado.adminAlta = null;
@@ -6759,6 +6802,7 @@ async function inicializarSesionAuth() {
     }
     estado.authSession = session || null;
     estado.authUser = session?.user || null;
+    if (window.APDB_STAGING === true && previousUserId && !nextUserId) { window.location.reload(); return; }
     if (estado.authUser) {
       const contextoPermisos = capturarContextoPrivado();
       const permisos = await cargarPermisosUsuarioActual();
@@ -7909,6 +7953,28 @@ function renderVentanaArchivosDocumento(documento, archivos) {
   `;
 }
 
+function prepararControlPublicacionTorneo() {
+  if (window.APDB_STAGING !== true) return;
+  const anchor = $('admin-alta-torneo');
+  if (!anchor) return;
+  let button = $('apdb-publicar-torneo');
+  if (!button) { button=document.createElement('button'); button.id='apdb-publicar-torneo'; button.type='button'; anchor.parentElement.appendChild(button); button.addEventListener('click',cambiarPublicacionTorneo); }
+  button.textContent=estado.torneoActivo?.public_visible ? 'Retirar torneo del publico' : 'Publicar torneo al publico';
+  button.disabled=!(estado.permisosAuth || []).some(p => p.can_manage_tournaments && !p.categoria_id && !p.equipo_id && (!p.torneo_id || p.torneo_id===TORNEO_ID));
+}
+
+async function cambiarPublicacionTorneo() {
+  const contexto=capturarContextoPrivado(),target=TORNEO_ID;
+  const visible=!estado.torneoActivo?.public_visible;
+  const state=visible ? (['en_juego','finalizado'].includes(estado.torneoActivo?.estado) ? estado.torneoActivo.estado : 'publicado') : estado.torneoActivo?.estado || 'borrador';
+  const button=$('apdb-publicar-torneo'); if (button) button.disabled=true;
+  const {error}=await supabaseClient.rpc('apdb_set_tournament_publication',{p_tournament:target,p_public:visible,p_state:state});
+  if (!contextoPrivadoVigente(contexto)) return;
+  if (error) setStatus($('admin-alta-status'),error.message,'error');
+  else { estado.torneoActivo.public_visible=visible;estado.torneoActivo.estado=state;setStatus($('admin-alta-status'),visible?'Torneo publicado al publico.':'Publicacion retirada.','ok'); }
+  prepararControlPublicacionTorneo();
+}
+
 async function cargarDatosAsociacionActual() {
   if (!estado.asociacionDesbloqueada) return;
 
@@ -7918,14 +7984,30 @@ async function cargarDatosAsociacionActual() {
   const status = $("asociacion-status");
   setStatus(status, "Cargando datos de asociacion...", "");
 
+  const contextoDeporte = capturarContextoPrivado();
+  const vigente = () => contextoPrivadoVigente(contextoDeporte) && $("asociacion-categoria")?.value === categoria;
   await refrescarCategoria(categoria, { actualizarPublico: false });
+  if (!vigente()) return;
+  if (usaRpcResultadosSeguros()) {
+    const cat = obtenerCategoriaPorNombre(categoria);
+    for (const kind of ['partidos','match_schedules','playoff_matches']) {
+      const { data, error } = await supabaseClient.rpc('apdb_list_sports_admin',{p_kind:kind,p_category:cat.id});
+      if (!vigente()) return;
+      if (error) { setStatus(status,error.message,'error'); return; }
+      if (kind==='partidos') estado.partidosPorCategoria[categoria]=data || [];
+      if (kind==='playoff_matches') estado.playoffsPorCategoria[categoria]=data || [];
+      if (kind==='match_schedules') estado.programacionPorCategoriaId[cat.id]=data || [];
+    }
+  }
   await cargarDecisionesDeportivasCategoria(categoria);
+  if (!vigente()) return;
   poblarSelectPartidosAsociacion(categoria);
   renderPlayoffsAsociacion(categoria);
   marcarPlayoffsAsociacionListos(categoria);
   renderDocumentacionAsociacion(categoria);
   const categoriaData = estado.categorias.find((cat) => cat.nombre === categoria);
   if (categoriaData) await cargarDocumentosDriveCategoria(categoriaData.id);
+  if (!vigente()) return;
   renderDocumentacionDriveAsociacion(categoria);
   renderAuditoriaDocumentalAsociacion(categoria);
   renderProgramacionAsociacion(categoria);
@@ -7936,6 +8018,7 @@ async function cargarDatosAsociacionActual() {
 }
 
 async function desbloquearAsociacion() {
+  if (window.APDB_STAGING === true) { setStatus($("asociacion-acceso-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
   const clave = $("asociacion-clave")?.value?.trim() || "";
   const status = $("asociacion-acceso-status");
   const permisos = await cargarPermisosPorClave(clave);
@@ -8872,21 +8955,7 @@ async function inicializarAsociacion() {
   $("asociacion-categoria").addEventListener("change", async (e) => {
     const categoria = e.target.value;
     actualizarEstadoRenderPlayoffs(categoria, "loading", "category-change");
-    await refrescarCategoria(categoria, { actualizarPublico: false });
-    await cargarDecisionesDeportivasCategoria(categoria);
-    poblarSelectPartidosAsociacion(categoria);
-    renderPlayoffsAsociacion(categoria);
-    marcarPlayoffsAsociacionListos(categoria);
-    // Playoffs are usable as soon as their own data is rendered. Documental and
-    // reporting refreshes below must not block the competition controls.
-    renderDocumentacionAsociacion(categoria);
-    const categoriaData = estado.categorias.find((cat) => cat.nombre === categoria);
-    if (categoriaData) await cargarDocumentosDriveCategoria(categoriaData.id);
-    renderDocumentacionDriveAsociacion(categoria);
-    renderAuditoriaDocumentalAsociacion(categoria);
-    renderProgramacionAsociacion(categoria);
-    renderCierreAsociacion(categoria);
-    renderInicioAsociacion(categoria);
+    await cargarDatosAsociacionActual();
     if (panelActualAsociacion() === "habilitados") {
       renderListaHabilitadosArbitros(categoria);
     }
@@ -9047,8 +9116,7 @@ async function prepararAltaAdministrativa() {
       categoryName: categoria,
       teamNames: equipos
     });
-    await cargarTorneoActivo();
-    await cargarCategorias();
+    await aplicarPermisosAutenticados(permisos, row?.tournament_id || row?.torneo_id);
     poblarSelectCategorias("asociacion-categoria", estado.categorias);
     poblarSelectCategorias("planner-categoria", estado.categorias);
     const tournamentId = row?.tournament_id || row?.torneo_id;
@@ -10531,6 +10599,7 @@ function claveItemSimulacionPlanner(simulacion) {
 }
 
 function leerSimulacionesPlannerGuardadas() {
+  if (window.APDB_STAGING === true && (!estado.authUser || !estado.asociacionDesbloqueada)) return {};
   try {
     const raw = localStorage.getItem(claveSimulacionesPlanner());
     return raw ? JSON.parse(raw) : {};
@@ -10541,6 +10610,7 @@ function leerSimulacionesPlannerGuardadas() {
 }
 
 function escribirSimulacionesPlannerGuardadas(simulaciones) {
+  if (window.APDB_STAGING === true && (!estado.authUser || !estado.asociacionDesbloqueada)) throw new Error("Sesion administrativa requerida.");
   localStorage.setItem(claveSimulacionesPlanner(), JSON.stringify(simulaciones || {}));
 }
 
@@ -11302,7 +11372,7 @@ async function publicarFixtureSimuladoPlanner() {
 
     if (!usaRpcResultadosSeguros()) await guardarFormatoCategoriaPublicadaPlanner(categoria, simulacion);
 
-    await cargarTorneoActivo();
+    await cargarTorneoActivo(TORNEO_ID);
     const categoriasActualizadas = await cargarCategorias();
     poblarSelectCategorias("publico-categoria", categoriasActualizadas);
     poblarSelectCategorias("fecha-categoria", categoriasActualizadas);
@@ -11753,8 +11823,11 @@ async function inicializar() {
     registrarUso("app_abierta", { area: "inicio" });
 
     if (!categorias.length) {
-      throw new Error("No se encontraron categorías cargadas en Supabase.");
+      $("publico-fixture").textContent = "No hay torneos publicados. El acceso institucional sigue disponible.";
+      for (const id of ["publico-categoria","fecha-categoria","delegado-categoria"]) poblarSelectCategorias(id,[]);
+      inicializarDatosInternosEnSegundoPlano("");
     }
+    if (categorias.length) {
 
     const parametrosVista = obtenerParametrosVista();
     const categoriaDesdeUrl = resolverCategoriaUrl(categorias, parametrosVista.categoria);
@@ -11777,6 +11850,7 @@ async function inicializar() {
     const cargaPublicaInicial = refrescarPublicoCategoria(categoriaInicial);
     inicializarDatosInternosEnSegundoPlano(categoriaInicial);
     await cargaPublicaInicial;
+    }
 
     $("delegado-categoria").addEventListener("change", async (e) => {
       const categoria = e.target.value;

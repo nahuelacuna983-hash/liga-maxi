@@ -124,7 +124,7 @@ for(const v of [{name:"desktop",width:1440,height:900},{name:"mobile",width:390,
    expect(isolation.tournamentIsolated).toBe(true);expect(isolation.organizerIsolated).toBe(true);
    await page.reload({waitUntil:'domcontentloaded'});
    await expect(page.locator('#publico-categoria option')).toHaveCount(1);
-   expect(await page.evaluate(()=>localStorage.getItem(claveSimulacionesPlanner()))).toBe('synthetic-persistence');
+   expect(await page.evaluate(()=>localStorage.getItem(claveSimulacionesPlanner()))).toBe(null); // G: anonymous reload must not recover another user's planner
    fs.mkdirSync('audit-output',{recursive:true});
    await expect(page.locator('#publico-fixture')).toContainText('Equipo A');
    await page.screenshot({path:'audit-output/front-e-'+v.name+'.png',fullPage:true});

@@ -32,7 +32,7 @@ async function check(source){
  let release;c.TORNEO_ID='t-a';c.supabaseClient={from(){const q={select(){return q},or(){return q},eq(){return q},order(){return q},then(resolve){return new Promise(r=>release=r).then(resolve)}};return q;}};
  const pending=c.cargarRequisitosDocumentales();await Promise.resolve();await Promise.resolve();c.limpiarEstadoPrivadoAuth();c.estado.authUser=null;release({data:[{id:'old-requirement'}],error:null});assert.equal((await pending).length,0);assert.equal(c.estado.requisitosDocumentales.length,0);
  // Same browser storage namespace survives reload but differs by project/organization/tournament.
- c.TORNEO_ID='t-a';const k=c.claveSimulacionesPlanner();const reload=context(fixed);reload.TORNEO_ID='t-a';reload.APP_CONFIG.organizacionActiva.id=c.APP_CONFIG.organizacionActiva.id;assert.equal(k,reload.claveSimulacionesPlanner());
+ c.TORNEO_ID='t-a';const k=c.claveSimulacionesPlanner();const reload=context(fixed);reload.TORNEO_ID='t-a';reload.estado.authUser=c.estado.authUser;reload.APP_CONFIG.organizacionActiva.id=c.APP_CONFIG.organizacionActiva.id;assert.equal(k,reload.claveSimulacionesPlanner());
  reload.SUPABASE_URL='https://other-project.invalid';assert.notEqual(k,reload.claveSimulacionesPlanner());
  let staleChecks=0;
  const readers=['cargarDocumentosCategoria','cargarDocumentosJugadoresCategoria','cargarJugadoresDirectosCategoria','cargarJugadoresCategoria','cargarRequisitosDocumentales','cargarDocumentosDriveCategoria','cargarAuditoriaDocumentalCategoria','cargarAuditoriasIACategoria'];
