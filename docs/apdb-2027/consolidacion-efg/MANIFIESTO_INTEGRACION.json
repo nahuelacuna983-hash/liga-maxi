@@ -1,0 +1,477 @@
+{
+  "format": "apdb-2027-efg-integration-v1",
+  "sourceCommit": "66cc91e1bd4ec73898b8bb60c141ff457b5c811c",
+  "implementationCommit": "9dcd3f2714cae6df5a28e052a0b388a0ec5e6b1f",
+  "referencePR41": "88d61741b52e8ac93c3f4c47342a9661bb4c2b86",
+  "lineage": [
+    "e5c1116b59d0547588b2e6a769412feef8b4bdb8",
+    "4bb0dbc827ce923c1b0c2f18b32ba14a99d3b313",
+    "b1513e87e6549fc5bedd193fcb9f0c8d4892d145",
+    "83a1ac32a83f274b809836e055b51b926dee4eba",
+    "9dcd3f2714cae6df5a28e052a0b388a0ec5e6b1f",
+    "66cc91e1bd4ec73898b8bb60c141ff457b5c811c"
+  ],
+  "scope": "local candidate; no release ZIP; no remote operations",
+  "inventory": [
+    {
+      "status": "M",
+      "file": ".gitignore",
+      "sha256": "35cfb7b0aec1dcbf5af169e715f3b4a4f324fe64f8956ebe518d0bee2f873227"
+    },
+    {
+      "status": "M",
+      "file": "app_online.js",
+      "sha256": "328e41d1796854df4d3d59353d3127eaaf2405eea03fc409b9e5ee5a55d74606"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_E_CIERRE_TECNICO.md",
+      "sha256": "f69e4feb737e950ad25ecd6ef5885a4632513ba76be78a579af20b7abc60b571"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_F_COMPATIBILIDAD.md",
+      "sha256": "b6b181184d6498ed9af6a6c56a6d3d39926c67bc7378892f164136760d6854ed"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_F_VISIBILIDAD_Y_PREINTEGRACION.md",
+      "sha256": "8da9e9eec4082158f11c467abb3e1c98a7c6d1b6860a66bc5c610b373438762a"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_G_CIERRE_IMPLEMENTACION.md",
+      "sha256": "2bdbc8c3875948901fc3efa22f9a69466db7c83bba115f2bfee5d190a216b8cc"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/FRENTE_G_RESUMEN_COPIABLE.txt",
+      "sha256": "3641d767cc25bb684026041e7bab388d7652ebbb3035693b996d10e39fdce222"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/.gitattributes",
+      "sha256": "b6c8a5f0a790a414ade70245d11c0db43b0b57bb031629a17d86daa44f24e9b2"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/SHA256SUMS.txt",
+      "sha256": "fda8369898a31d7b7c8341778ddb50542ba0c7afa53c72a87535951c65ce3531"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-client.json",
+      "sha256": "97de9aa0702e2fa9e02e90bdd9f8210dff9599f88d1cab0bb5a19e8828b39008"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-desktop.json",
+      "sha256": "4e615f693a8911f8aefb81cc38ef2012e7224d0d74ddaf589e15471d9da35bac"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-desktop.png",
+      "sha256": "490864b7847160fcfb9f3fd58cb5536d2e700d51367fd5b8dce3711ff7cab4f8"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-mobile.json",
+      "sha256": "0795fa442fed177973a69fba54a477f42c6605da3a0c227db66d706614a7fffe"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-mobile.png",
+      "sha256": "efc01e05996a863370d9267d6258530623aec0813993fc39dfabad31d3d68cbc"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-package.json",
+      "sha256": "d3c2a135223f959c9a5d9cb05f835086205b9d301b70d74f8d968dc1dc67c88b"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-e-evidence/front-e-pg.json",
+      "sha256": "9785f7dcfcbec7c7ad6527519f904bf3753c3255fd46d93aa4185d862a725bb3"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-f-evidence/.gitattributes",
+      "sha256": "9e8f041ed812cb5288282cc6b187de804e96b688d56647fdae181c49fec71863"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-f-evidence/compatibility.json",
+      "sha256": "51ddf5b8350855364eb30bbca07b5fec428af303c25c53c28843bfc34c3b88d8"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-f-evidence/diff-manifest.json",
+      "sha256": "0c901fb3935d2b0829a5fb21012a1c5881e6ce864e46dae06298cd4794c80920"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-f-evidence/visibility.json",
+      "sha256": "35fd6ff652d7b9756484186b5b7876b08d94e8c459e88c6fb7a8e1ae8c78fa96"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/.gitattributes",
+      "sha256": "3366ba565c82f9e74b858f21754449ec3da389381fae6ec95574746211cb4e5b"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/SHA256SUMS.txt",
+      "sha256": "5c16aac1334ab24a83ea2b0c16561a7e5f03b2a7c9ecc9770ee0465a951f1538"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-e-client-regression.json",
+      "sha256": "97de9aa0702e2fa9e02e90bdd9f8210dff9599f88d1cab0bb5a19e8828b39008"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-client.json",
+      "sha256": "afb068ccdb29e9c778c974717f21ca9dc3d35afcb17d01d67177f86b29037c68"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-desktop-false.json",
+      "sha256": "308db24e547a9d621bf5a3ba0ba5564eccd0a2855eed4cec0f32dffee6a404b9"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-desktop-false.png",
+      "sha256": "0fc1109ff373736849fe5bee689de0750bf88cd63cff28afa3b187868c52f009"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-desktop-true.json",
+      "sha256": "ecc9d14e21920bc1482922e9ba9b6ffb089d3b85fb34beb03d1096b9d159dacb"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-desktop-true.png",
+      "sha256": "11a2eaf529fb1004406719627c0dd4d2fd129c9f2042b59ae7b950e8f2fda23e"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-integration.json",
+      "sha256": "2a9b21db632a5956750b262229479fc2e181f8a7232c110dd2e6475f970cbc09"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-mobile-false.json",
+      "sha256": "fbc12095e62bb680ace53a75966c59b735ead809026cc403604a01b059c02adf"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-mobile-false.png",
+      "sha256": "0e948f2e864e87460b0e104730206dda8135c4d1db9cf319856a4be846f0799a"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-mobile-true.json",
+      "sha256": "c4fb2b0c2d2eaab26abde37d4d3c179df84360bafea43e9eeb66d98827ddd720"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-mobile-true.png",
+      "sha256": "3f14b8ca1268bd1baffe2126143c164cbe22ad80a2ca13c59476e6ee1d942241"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/front-g-package.json",
+      "sha256": "d3c2a135223f959c9a5d9cb05f835086205b9d301b70d74f8d968dc1dc67c88b"
+    },
+    {
+      "status": "A",
+      "file": "docs/apdb-2027/front-g-evidence/inventory.json",
+      "sha256": "db5aed86f46c47972d297a3fae92e56f1cffc883c5807023cfdfff2b8cbd82a0"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/00-preflight-readonly.sql",
+      "sha256": "bd911ece46399a39edfb22b9fca76f6d1e3d25667e7abc4028544aff872244c5"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/01-sports-scope.sql",
+      "sha256": "a97a6bef854293a98766ac29f89a56a79deae657b5812c1b59ee024b933398ee"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/02-public-visibility.sql",
+      "sha256": "5f9a430e1c54cb2016e639338e8de80c354c355e1ca4f28418835214b899b399"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/03-administration-playoffs.sql",
+      "sha256": "1828043acc11ef86464fa1e41da20568edc219b610d362fd339e861c8bb21aa0"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/04-results-publication-reads.sql",
+      "sha256": "0dfb8ae4de8c3bb4031e4672580b39e2903c6844080faf03d4899e0c1a402ea2"
+    },
+    {
+      "status": "A",
+      "file": "supabase/patches/front-e-result-scope-review.sql",
+      "sha256": "a97a6bef854293a98766ac29f89a56a79deae657b5812c1b59ee024b933398ee"
+    },
+    {
+      "status": "A",
+      "file": "supabase/patches/front-f-public-visibility-review.sql",
+      "sha256": "5f9a430e1c54cb2016e639338e8de80c354c355e1ca4f28418835214b899b399"
+    },
+    {
+      "status": "M",
+      "file": "tests/apdb-institutional-js-enabled.spec.cjs",
+      "sha256": "a831c8ef90ae79f12a524789274dccc2c812ae1b427c995a311e7347efeee0cb"
+    },
+    {
+      "status": "M",
+      "file": "tests/app-online-tournament-discovery-contract.cjs",
+      "sha256": "bcc80a1f60bee8d589b9fd99fd83b09df00a77b6b98cd4991b74fe223b69c6e1"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/browser.spec.cjs",
+      "sha256": "553e5fc27826463357f01984b3b6bf041cfe92c5317bed5dd2ac8d1b267bb8ff"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/client-audit.cjs",
+      "sha256": "723abe350b1d1e38ffdb7534a0bad5e5cef77327f36d1ae0ee0be04e800d57cf"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/pg-audit.cjs",
+      "sha256": "81c7daf54ca157a7a488d7000cfceef07ef499dd6829df09eb395a484c340ff8"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-e/playwright.config.cjs",
+      "sha256": "40ed2b2478cff619898dc9be34dca51ae8012f3f1b30d004785ec6899c65fe7b"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-f/checks.inc",
+      "sha256": "8d377414a7ae9329e6ac264fd315453bdd1d6ed5625f14f6d9a3573695277f22"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-f/compatibility.cjs",
+      "sha256": "4a30c65fbd2dc801fe77c5623a3885ac681f907cdc419f5cd3bc1733e7698eec"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-f/visibility.cjs",
+      "sha256": "46252269bf7be8685da39df606021c027b457bb6eb6e65cd81b6a617789876a1"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-f/visibility.inc",
+      "sha256": "eac88a0e84030406856c42d384719e7daa80c6bfd231e15987bfe922c2cd486d"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/browser.spec.cjs",
+      "sha256": "1f7d194d8a53fd5361699f851e55508486ee4a050a480727ec3642ef4a04077b"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/client.cjs",
+      "sha256": "5552825ad5b923d6fb33676ce4e85407dea0f017345e104e3fed15dbf2023596"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/integration.cjs",
+      "sha256": "631771ce1bf2c5d442d26470bec412726a431246e8ab76161f5d3b38f451acf5"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/integration.inc",
+      "sha256": "47a38ffa9c98a4c65fa8e4d86d86b7d7c309c665b929bc3b8e5cf0570e7f0584"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/playwright.config.cjs",
+      "sha256": "8d4e7a682854922f6f845f4af4d18ae6c010e9933ec2cdb5ec879981e5a9a629"
+    },
+    {
+      "status": "A",
+      "file": "tools/front-g/local-rehearsal.cjs",
+      "sha256": "477055b8665cbd654579bb6489789e8e67a70a2fd93b79e3a512973222093de4"
+    }
+  ],
+  "sql": [
+    {
+      "order": 0,
+      "file": "supabase/candidates/front-g/00-preflight-readonly.sql",
+      "sha256": "bd911ece46399a39edfb22b9fca76f6d1e3d25667e7abc4028544aff872244c5",
+      "mode": "readonly-preflight"
+    },
+    {
+      "order": 1,
+      "file": "supabase/candidates/front-g/01-sports-scope.sql",
+      "sha256": "a97a6bef854293a98766ac29f89a56a79deae657b5812c1b59ee024b933398ee",
+      "mode": "single-atomic-unit"
+    },
+    {
+      "order": 2,
+      "file": "supabase/candidates/front-g/02-public-visibility.sql",
+      "sha256": "5f9a430e1c54cb2016e639338e8de80c354c355e1ca4f28418835214b899b399",
+      "mode": "single-atomic-unit"
+    },
+    {
+      "order": 3,
+      "file": "supabase/candidates/front-g/03-administration-playoffs.sql",
+      "sha256": "1828043acc11ef86464fa1e41da20568edc219b610d362fd339e861c8bb21aa0",
+      "mode": "single-atomic-unit"
+    },
+    {
+      "order": 4,
+      "file": "supabase/candidates/front-g/04-results-publication-reads.sql",
+      "sha256": "0dfb8ae4de8c3bb4031e4672580b39e2903c6844080faf03d4899e0c1a402ea2",
+      "mode": "single-atomic-unit"
+    }
+  ],
+  "shields": [
+    {
+      "file": "assets/escudos/astillero.png",
+      "sha256": "94db78edc8dc4cc8b4a51455cd2dab96b8e3c9583c7734d0834a62ca06b6a612"
+    },
+    {
+      "file": "assets/escudos/banco-provincia.png",
+      "sha256": "eb0eb25fc75b4124c5b0af91464e2d5561f8fb1cf1355576e726775b0cb692ec"
+    },
+    {
+      "file": "assets/escudos/estrella-berisso.jpeg",
+      "sha256": "96eb8ed0c74212b5ca4e27687b5d2bb7fcbbf11b19b8e54b59cc0a87482632c7"
+    },
+    {
+      "file": "assets/escudos/estudiantes.png",
+      "sha256": "2351b5642579c97f725fcaca9abad182adeb7ce467d6b99058884ee1ef97b195"
+    },
+    {
+      "file": "assets/escudos/gonnet.png",
+      "sha256": "e44dcde8eab18f5eba87165010555a33a25d3493ef745ffc01c5405911434c98"
+    },
+    {
+      "file": "assets/escudos/hogar-social.png",
+      "sha256": "397c9588b2273aaa643b46d5576095fc97f54d4c2c42ebccd71cdac7b2b98b63"
+    },
+    {
+      "file": "assets/escudos/juventud.png",
+      "sha256": "debdb4b638551a7fb6aa847481ce543d1e05e306ae2b0fe56420391cbf10fba8"
+    },
+    {
+      "file": "assets/escudos/los-hornos.png",
+      "sha256": "d8d97545e1b249b971bc94778bd360e3f1dc2b2c50e2506b1f26570ceb2cdc18"
+    },
+    {
+      "file": "assets/escudos/macabi.png",
+      "sha256": "a8389fb813a0ec3fdf62cb27af6cf5eab6e98ad591047365aa16bf393494e795"
+    },
+    {
+      "file": "assets/escudos/max-nordau.jpeg",
+      "sha256": "c917a23fde8d9cfee3547825abcdc79cea78ba90550b91600ff91ecfc3a93aeb"
+    },
+    {
+      "file": "assets/escudos/mayo.png",
+      "sha256": "489a9c9c90426a50b7f3fa4600833a6116e759f5933b6dc973da93dbe5a086c5"
+    },
+    {
+      "file": "assets/escudos/meridiano-v.png",
+      "sha256": "bca6d94ed9421c09c33ab25bcb9d733986c296f8dd27fc75c2d1a48ee8d89f3f"
+    },
+    {
+      "file": "assets/escudos/platense.png",
+      "sha256": "b0fea3d2078495296bd5a673734247295b613d49fb20e51dc773b78948fb5b0b"
+    },
+    {
+      "file": "assets/escudos/reconquista.png",
+      "sha256": "66ec0617e642977bb42de9958cd38c9838bfd8091a1ff33b9ba2fec887129c4a"
+    },
+    {
+      "file": "assets/escudos/san-vicente.jpeg",
+      "sha256": "241bd1a72661a657b6b345d080005b6d53aa80fb8e6fa230b78453a3739ba5cf"
+    },
+    {
+      "file": "assets/escudos/sud-america.png",
+      "sha256": "1b09b6d7d5e86daecc00eda32f191acb3d2e7d0d14bb79d88d8fc8d5a4a988bc"
+    },
+    {
+      "file": "assets/escudos/tolosano.png",
+      "sha256": "458455c7b9feea149dcc45065917cfc19ab528df231aee60a4df5d9146c82951"
+    },
+    {
+      "file": "assets/escudos/unidos-del-dique.png",
+      "sha256": "64edf6d6011e1f44edbc6bf3148443f5018bfcc2d4c985c39f43a6360186acc9"
+    },
+    {
+      "file": "assets/escudos/union-vecinal.png",
+      "sha256": "1f179b8e65bd32f43a680b9bc1b85421ba45ee597ed5b4ded731dce85f240083"
+    },
+    {
+      "file": "assets/escudos/universal.png",
+      "sha256": "91be4f15e88dbb59714e784dd0d0b417b147ed7b6ee408696ab0c7f0986f6fb5"
+    },
+    {
+      "file": "assets/escudos/unlp.png",
+      "sha256": "0d85ca37e582106d8bc3101582434244e9a172fc2d49901082b7b741a1dd8ae6"
+    },
+    {
+      "file": "assets/escudos/villa-elisa.jpg",
+      "sha256": "c3aeae70507825193171e5542d0fcbd850be080e7925e6d1433810f4d17bfe27"
+    },
+    {
+      "file": "assets/escudos/villa-san-carlos.png",
+      "sha256": "81694bfa31ed9c56a5c72530ea2bbfe3b00d54246a00924b430b6f7a61efb287"
+    }
+  ],
+  "integrity": {
+    "evidenceFilesVerified": 20,
+    "shields": 23,
+    "retainedBackupMatches": 23,
+    "pr41ZipSha256": "169572d4110796b873719e099a15149173745ad97fbdf8c9ac6a9dc47acbf374"
+  },
+  "tests": {
+    "inherited": {
+      "postgres": {
+        "positive": 16,
+        "negative": 34,
+        "documentNegative": 7,
+        "rollback": true
+      },
+      "browser": 8,
+      "staleSportsResponses": 12,
+      "staleDocumentResponses": 24
+    },
+    "executedNow": [
+      "apdb-staging-build.cjs",
+      "apdb-cpanel-preparation.cjs",
+      "apdb-package-receipt.cjs",
+      "app-online-secure-result-contract.cjs",
+      "apdb-online-config-contract.cjs"
+    ],
+    "windowsLinkNegative": "real directory junction; file symlink privilege unavailable"
+  },
+  "decision": "GO for authorized read-only Staging comparison; mutations remain gated",
+  "consolidationFiles": [
+    {
+      "file": "tests/apdb-staging-build.cjs",
+      "sha256": "af4d7a8adaa87d425b5ad15480a5265ba907a19513685999e1ba32a985e466c2"
+    },
+    {
+      "file": "docs/apdb-2027/CONSOLIDACION_EFG.md",
+      "sha256": "928dbbaee98ea8839d4bbbc7a0b614f305030a83683d0e6e2d3e9d4a78b81ed8"
+    },
+    {
+      "file": "docs/apdb-2027/consolidacion-efg/.gitattributes",
+      "sha256": "9e8f041ed812cb5288282cc6b187de804e96b688d56647fdae181c49fec71863"
+    }
+  ],
+  "manifestFile": "docs/apdb-2027/consolidacion-efg/MANIFIESTO_INTEGRACION.json",
+  "sealing": "Final Git commit seals this manifest; functional source remains sourceCommit."
+}

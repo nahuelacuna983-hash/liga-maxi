@@ -69,7 +69,10 @@ try {
   const iconOriginal = fs.readFileSync(iconPath);
   fs.rmSync(iconPath);
   try {
-    fs.symlinkSync(path.join(process.cwd(), "icon-192.png"), iconPath);
+    // Windows file symlinks require a host privilege. A directory junction
+    // exercises the same real lstat link rejection without that privilege.
+    if (process.platform === "win32") fs.symlinkSync(process.cwd(), iconPath, "junction");
+    else fs.symlinkSync(path.join(process.cwd(), "icon-192.png"), iconPath);
     const linked = spawnSync(process.execPath, ["tools/verify-apdb-release.cjs", outputPath], { encoding: "utf8" });
     assert.notEqual(linked.status, 0, "symlinked asset must fail");
   } finally {
