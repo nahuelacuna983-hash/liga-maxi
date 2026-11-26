@@ -1,0 +1,29 @@
+{
+  "synthetic": true,
+  "sportsPatchComposed": true,
+  "positive": 25,
+  "negative": 77,
+  "states": [
+    "borrador",
+    "activo",
+    "publicado",
+    "en_juego",
+    "finalizado",
+    "unknown"
+  ],
+  "explicitPublicationRequired": true,
+  "dependentTables": [
+    "categorias",
+    "equipos",
+    "fechas",
+    "partidos",
+    "match_schedules",
+    "playoff_matches"
+  ],
+  "anonymousInternalColumnsDenied": true,
+  "unscopedArchiveDenied": true,
+  "ownScopedAdminPreserved": true,
+  "currentFrontendProjectionNeedsUpdate": true,
+  "patchRepeatApplication": true,
+  "remoteState": "not observed"
+}
