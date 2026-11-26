@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "roles": [
+    "publico",
+    "asociacion",
+    "delegado"
+  ],
+  "empty": true,
+  "late": {
+    "rows": 0,
+    "cached": false
+  },
+  "errors": [],
+  "external": [
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A58461%2Fapdb-2027-prueba%2F"
+  ],
+  "realBackend": false
+}

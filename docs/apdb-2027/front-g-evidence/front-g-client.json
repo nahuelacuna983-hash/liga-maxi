@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "plannerIdentityIsolation": true,
+  "staleSportsResponses": 12,
+  "resultRpcOnly": true,
+  "structureMutationRejected": true,
+  "unpersistedPlayoffRejected": true
+}

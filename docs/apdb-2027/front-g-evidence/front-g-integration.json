@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "positive": 16,
+  "negative": 34,
+  "documentNegative": 7,
+  "documentFixtureChecks": true,
+  "storageFixtureChecks": true,
+  "composedCandidate": true,
+  "rollbackReapplyPreservesSportsRows": true,
+  "auditEventVerified": true,
+  "remoteState": "not observed"
+}

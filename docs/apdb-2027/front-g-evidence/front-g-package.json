@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "files": [
+    "apdb-administrative-adapter.js",
+    "app_online.js",
+    "icon-192.png",
+    "icon-512.png",
+    "index.html",
+    "index_online.html",
+    "manifest.json",
+    "release-integrity.json",
+    "sw.js"
+  ],
+  "productionFallbacksAbsent": true,
+  "referencedShields": 23,
+  "missingRepositoryShields": [],
+  "shieldsIncludedInNineFiles": false,
+  "externalDependencies": [
+    "jsdelivr Supabase SDK major 2",
+    "api.qrserver.com"
+  ],
+  "serviceWorkerFetchCache": false
+}

@@ -1,0 +1,16 @@
+APdB 2027 - Frente G cerrado en entorno local
+
+Rama: codex/apdb-front-g-integration
+Implementacion: 9dcd3f2714cae6df5a28e052a0b388a0ec5e6b1f
+
+Se corrigieron el alta administrativa fuera de alcance y los permisos de playoffs. Se integraron las correcciones E/F, la visibilidad explicita, las consultas publicas seguras, el inicio sin torneos publicados y el aislamiento de respuestas y simulaciones entre sesiones.
+
+Pruebas: 16 positivas y 34 negativas SQL; controles documentales/Storage aprobados; 12 respuestas deportivas y 24 documentales tardias descartadas; 8/8 pruebas de navegador en escritorio/movil. Rollback y reaplicacion comprobados sin perder partidos ni auditoria.
+
+GO para revision de integracion del candidato completo. No es GO para instalar o desplegar: falta comparar Staging y aceptar con cuentas reales autorizadas.
+
+SQL propuestos: supabase/candidates/front-g/01-sports-scope.sql, 02-public-visibility.sql, 03-administration-playoffs.sql y 04-results-publication-reads.sql, como unidad atomica, precedidos por 00-preflight-readonly.sql.
+
+Informe e inventario: docs/apdb-2027/FRENTE_G_CIERRE_IMPLEMENTACION.md y docs/apdb-2027/front-g-evidence/.
+
+La rama original E/F y todos sus commits estan conservados. PR #41, ZIP y kit siguen intactos. Nada publicado, fusionado ni desplegado. Todos los cambios estan solo en esta computadora.

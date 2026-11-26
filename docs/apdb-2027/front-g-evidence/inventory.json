@@ -1,0 +1,81 @@
+{
+  "base": "83a1ac32a83f274b809836e055b51b926dee4eba",
+  "implementation": "9dcd3f2714cae6df5a28e052a0b388a0ec5e6b1f",
+  "files": [
+    {
+      "status": "M",
+      "file": "app_online.js",
+      "sha256": "328e41d1796854df4d3d59353d3127eaaf2405eea03fc409b9e5ee5a55d74606"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/00-preflight-readonly.sql",
+      "sha256": "bd911ece46399a39edfb22b9fca76f6d1e3d25667e7abc4028544aff872244c5"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/01-sports-scope.sql",
+      "sha256": "a97a6bef854293a98766ac29f89a56a79deae657b5812c1b59ee024b933398ee"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/02-public-visibility.sql",
+      "sha256": "5f9a430e1c54cb2016e639338e8de80c354c355e1ca4f28418835214b899b399"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/03-administration-playoffs.sql",
+      "sha256": "1828043acc11ef86464fa1e41da20568edc219b610d362fd339e861c8bb21aa0"
+    },
+    {
+      "status": "A",
+      "file": "supabase/candidates/front-g/04-results-publication-reads.sql",
+      "sha256": "0dfb8ae4de8c3bb4031e4672580b39e2903c6844080faf03d4899e0c1a402ea2"
+    },
+    {
+      "status": "M",
+      "file": "tests/app-online-tournament-discovery-contract.cjs",
+      "sha256": "bcc80a1f60bee8d589b9fd99fd83b09df00a77b6b98cd4991b74fe223b69c6e1"
+    },
+    {
+      "status": "M",
+      "file": "tests/front-e/browser.spec.cjs",
+      "sha256": "553e5fc27826463357f01984b3b6bf041cfe92c5317bed5dd2ac8d1b267bb8ff"
+    },
+    {
+      "status": "M",
+      "file": "tests/front-e/client-audit.cjs",
+      "sha256": "723abe350b1d1e38ffdb7534a0bad5e5cef77327f36d1ae0ee0be04e800d57cf"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/browser.spec.cjs",
+      "sha256": "1f7d194d8a53fd5361699f851e55508486ee4a050a480727ec3642ef4a04077b"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/client.cjs",
+      "sha256": "5552825ad5b923d6fb33676ce4e85407dea0f017345e104e3fed15dbf2023596"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/integration.cjs",
+      "sha256": "631771ce1bf2c5d442d26470bec412726a431246e8ab76161f5d3b38f451acf5"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/integration.inc",
+      "sha256": "47a38ffa9c98a4c65fa8e4d86d86b7d7c309c665b929bc3b8e5cf0570e7f0584"
+    },
+    {
+      "status": "A",
+      "file": "tests/front-g/playwright.config.cjs",
+      "sha256": "8d4e7a682854922f6f845f4af4d18ae6c010e9933ec2cdb5ec879981e5a9a629"
+    },
+    {
+      "status": "A",
+      "file": "tools/front-g/local-rehearsal.cjs",
+      "sha256": "477055b8665cbd654579bb6489789e8e67a70a2fd93b79e3a512973222093de4"
+    }
+  ]
+}
