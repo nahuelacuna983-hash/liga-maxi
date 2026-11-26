@@ -111,7 +111,7 @@ function claveProgramacionEmailDestino() {
 }
 
 function claveSimulacionesPlanner() {
-  return `${APP_CONFIG.producto.storageRoot}_${APP_CONFIG.organizacionActiva.id}_planner_simulaciones`;
+  return `${APP_CONFIG.producto.storageRoot}_${SUPABASE_URL}_${APP_CONFIG.organizacionActiva.id}_${TORNEO_ID}_planner_simulaciones_v2`;
 }
 
 function leerCachePublica(tipo, nombreCategoria, maxEdadMs = 10 * 60 * 1000) {
@@ -139,9 +139,25 @@ function guardarCachePublica(tipo, nombreCategoria, data) {
 }
 
 async function cargarTorneoActivo() {
-  const { data: torneosTrabajo, error: errorTrabajo } = await supabaseClient
-    .from("torneos")
-    .select("id, nombre, temporada, tipo, estado")
+  // Institutional discovery must never select another organizer's newest tournament.
+  let organizacionId = null;
+  if (window.APDB_STAGING === true) {
+    const { data: organizacion, error } = await supabaseClient.from("organizaciones")
+      .select("id").eq("slug", APP_CONFIG.organizacionActiva.storageSlug).maybeSingle();
+    if (error || !organizacion?.id) {
+      limpiarEstadoPrivadoAuth(); estado.torneoActivo = null; TORNEO_ID = "";
+      throw new Error("Organizacion institucional no disponible.");
+    }
+    organizacionId = organizacion.id;
+    APP_CONFIG.organizacionActiva.id = organizacionId;
+  }
+  const consultarTorneos = () => {
+    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado");
+    if (organizacionId) query = query.eq("organizacion_id", organizacionId);
+    if (window.APDB_STAGING === true && window.APDB_TOURNAMENT_ID) query = query.eq("id", window.APDB_TOURNAMENT_ID);
+    return query;
+  };
+  const { data: torneosTrabajo, error: errorTrabajo } = await consultarTorneos()
     .eq("estado", "activo")
     .order("created_at", { ascending: false })
     .limit(1);
@@ -152,9 +168,7 @@ async function cargarTorneoActivo() {
 
   estado.torneoTrabajo = torneosTrabajo?.[0] || null;
 
-  const { data: torneosVisibles, error: errorVisibles } = await supabaseClient
-    .from("torneos")
-    .select("id, nombre, temporada, tipo, estado")
+  const { data: torneosVisibles, error: errorVisibles } = await consultarTorneos()
     .in("estado", ["publicado", "en_juego"])
     .order("created_at", { ascending: false })
     .limit(1);
@@ -175,9 +189,7 @@ async function cargarTorneoActivo() {
   // has a published fixture. Discover it by persisted content, never by a
   // browser-supplied or newly hardcoded identifier.
   if (!torneo) {
-    const { data: torneosConContenido, error: errorContenido } = await supabaseClient
-      .from("torneos")
-      .select("id, nombre, temporada, tipo, estado")
+    const { data: torneosConContenido, error: errorContenido } = await consultarTorneos()
       .in("estado", ["borrador", "activo", "publicado", "en_juego"])
       .order("created_at", { ascending: false })
       .limit(20);
@@ -194,10 +206,8 @@ async function cargarTorneoActivo() {
     }
   }
 
-  if (!torneo) {
-    const { data: fallback, error: errorFallback } = await supabaseClient
-      .from("torneos")
-      .select("id, nombre, temporada, tipo, estado")
+  if (!torneo && window.APDB_STAGING !== true) {
+    const { data: fallback, error: errorFallback } = await consultarTorneos()
       .eq("id", TORNEO_ID_FALLBACK)
       .maybeSingle();
 
@@ -207,11 +217,16 @@ async function cargarTorneoActivo() {
     torneo = fallback || null;
   }
 
+  if (!torneo && window.APDB_STAGING === true) {
+    limpiarEstadoPrivadoAuth(); estado.torneoActivo = null; TORNEO_ID = "";
+    throw new Error("No hay torneo institucional disponible en el alcance seleccionado.");
+  }
   if (torneo?.id) {
     const torneoAnterior = TORNEO_ID;
     TORNEO_ID = torneo.id;
     estado.torneoActivo = torneo;
     if (torneoAnterior !== TORNEO_ID) {
+      limpiarEstadoPrivadoAuth();
       estado.partidosPorCategoria = {};
       estado.playoffsPorCategoria = {};
       estado.programacionPorCategoriaId = {};
@@ -1039,13 +1054,26 @@ function obtenerRequisitoDocumental(nombre) {
     })[0] || null;
 }
 
+function capturarContextoPrivado() {
+  return { version: estado.sesionPrivadaVersion || 0, usuario: estado.authUser?.id || null, torneo: TORNEO_ID, organizacion: APP_CONFIG.organizacionActiva.id };
+}
+
+function contextoPrivadoVigente(contexto) {
+  return contexto.version === (estado.sesionPrivadaVersion || 0) && contexto.usuario === (estado.authUser?.id || null) && contexto.torneo === TORNEO_ID && contexto.organizacion === APP_CONFIG.organizacionActiva.id;
+}
+
 async function cargarRequisitosDocumentales() {
-  const { data, error } = await supabaseClient
+  const contexto = capturarContextoPrivado();
+  let consulta = supabaseClient
     .from("document_requirements")
-    .select("id, nombre, categoria_id, obligatorio, requiere_vencimiento, activo, scope, allows_multiple_files")
+    .select("id, nombre, organizacion_id, torneo_id, categoria_id, obligatorio, requiere_vencimiento, activo, scope, allows_multiple_files")
+    .or(`torneo_id.eq.${TORNEO_ID},torneo_id.is.null`)
     .eq("activo", true)
     .order("nombre", { ascending: true });
+  if (window.APDB_STAGING === true) consulta = consulta.eq("organizacion_id", APP_CONFIG.organizacionActiva.id);
+  const { data, error } = await consulta;
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar requisitos documentales:", error.message);
     estado.requisitosDocumentales = [];
@@ -1081,6 +1109,7 @@ async function cargarEquiposCategoria(categoriaId, force = false) {
 }
 
 async function cargarDocumentosCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   if (!force && estado.documentosPorCategoriaId[categoriaId]) {
@@ -1090,6 +1119,7 @@ async function cargarDocumentosCategoria(categoriaId, force = false) {
   const { data, error } = await supabaseClient
     .rpc("apdb_list_team_documents", { p_categoria_id: categoriaId });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar documentos por equipo:", error.message);
     estado.documentosPorCategoriaId[categoriaId] = [];
@@ -1101,6 +1131,7 @@ async function cargarDocumentosCategoria(categoriaId, force = false) {
 }
 
 async function cargarJugadoresCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   if (!force && estado.jugadoresPorCategoriaId[categoriaId]) {
@@ -1112,6 +1143,7 @@ async function cargarJugadoresCategoria(categoriaId, force = false) {
     .order("equipo_nombre", { ascending: true })
     .order("jugador_nombre", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar jugadores documentales:", error.message);
     estado.jugadoresPorCategoriaId[categoriaId] = [];
@@ -1120,12 +1152,15 @@ async function cargarJugadoresCategoria(categoriaId, force = false) {
 
   estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
   if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-    estado.jugadoresPorCategoriaId[categoriaId] = await cargarJugadoresDirectosCategoria(categoriaId);
+    const directos = await cargarJugadoresDirectosCategoria(categoriaId);
+    if (!contextoPrivadoVigente(contexto)) return [];
+    estado.jugadoresPorCategoriaId[categoriaId] = directos;
   }
   return estado.jugadoresPorCategoriaId[categoriaId];
 }
 
 async function cargarJugadoresDirectosCategoria(categoriaId) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   const { data, error } = await supabaseClient
@@ -1136,6 +1171,7 @@ async function cargarJugadoresDirectosCategoria(categoriaId) {
     .order("equipo_nombre", { ascending: true })
     .order("nombre", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar jugadores directos:", error.message);
     return [];
@@ -1158,6 +1194,7 @@ async function cargarJugadoresDirectosCategoria(categoriaId) {
 }
 
 async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   if (!force && estado.documentosJugadoresPorCategoriaId[categoriaId]) {
@@ -1167,6 +1204,7 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
   const { data, error } = await supabaseClient
     .rpc("apdb_list_player_documents", { p_categoria_id: categoriaId });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar documentos por jugador:", error.message);
     estado.documentosJugadoresPorCategoriaId[categoriaId] = [];
@@ -1177,13 +1215,16 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
   if (!estado.jugadoresPorCategoriaId[categoriaId]?.length) {
     estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
     if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-      estado.jugadoresPorCategoriaId[categoriaId] = await cargarJugadoresDirectosCategoria(categoriaId);
+      const directos = await cargarJugadoresDirectosCategoria(categoriaId);
+      if (!contextoPrivadoVigente(contexto)) return [];
+      estado.jugadoresPorCategoriaId[categoriaId] = directos;
     }
   }
   return estado.documentosJugadoresPorCategoriaId[categoriaId];
 }
 
 async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   if (!force && estado.driveDocumentosPorCategoriaId[categoriaId]) {
@@ -1197,6 +1238,7 @@ async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
     .order("match_status", { ascending: false })
     .order("player_name", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar metadatos documentales de Drive:", error.message);
     estado.driveDocumentosPorCategoriaId[categoriaId] = [];
@@ -1210,6 +1252,7 @@ async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
 }
 
 async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
   if (!force && estado.auditoriaDocumentalPorCategoriaId[categoriaId]) {
@@ -1225,6 +1268,7 @@ async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
     .order("equipo_nombre", { ascending: true })
     .order("player_name", { ascending: true });
 
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudo cargar auditoria documental:", error.message);
     estado.auditoriaDocumentalPorCategoriaId[categoriaId] = [];
@@ -1240,10 +1284,12 @@ async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
 }
 
 async function cargarAuditoriasIACategoria(categoriaId, force = false) {
+  const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
   if (!force && estado.auditoriasIAPorCategoriaId[categoriaId]) return estado.auditoriasIAPorCategoriaId[categoriaId];
   const { data, error } = await supabaseClient
     .rpc("apdb_list_document_ai_audits", { p_categoria_id: categoriaId });
+  if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
     console.warn("No se pudieron cargar hallazgos OCR:", error.message);
     estado.auditoriasIAPorCategoriaId[categoriaId] = [];
@@ -6551,6 +6597,7 @@ function renderSesionAuth() {
 }
 
 async function aplicarPermisosAutenticados(permisos) {
+  const contexto = capturarContextoPrivado();
   estado.permisosAuth = permisos || [];
   const status = $("auth-status");
 
@@ -6569,6 +6616,7 @@ async function aplicarPermisosAutenticados(permisos) {
   // Consultar requisitos otra vez con el JWT actual antes de renderizar
   // documentos de delegado o Asociación.
   await cargarRequisitosDocumentales();
+  if (!contextoPrivadoVigente(contexto)) return;
   const accesoAsociacion = puedeAccederAsociacion(permisos);
   if (accesoAsociacion) {
     estado.asociacionDesbloqueada = true;
@@ -6577,6 +6625,7 @@ async function aplicarPermisosAutenticados(permisos) {
     // The association panel may have initialized before Auth completed.
     // Reconcile its category selector once the authenticated identity is known.
     await inicializarAsociacion();
+    if (!contextoPrivadoVigente(contexto)) return;
     cargarDatosAsociacionActual().catch((error) => {
       setStatus($("asociacion-status"), `No se pudieron cargar datos de asociacion: ${error.message}`, "error");
     });
@@ -6585,6 +6634,7 @@ async function aplicarPermisosAutenticados(permisos) {
   let delegado = delegadoDesdePermisos(permisos, null);
   if (delegado && !accesoAsociacion) {
     delegado = await reconciliarDelegadoConCategoriasActuales(delegado);
+    if (!contextoPrivadoVigente(contexto)) return;
     estado.delegado = delegado;
     estado.delegadoDesbloqueado = true;
     aplicarBloqueoDelegado();
@@ -6632,7 +6682,9 @@ async function iniciarSesionAuth() {
   if (estado.authUser?.id !== data.user?.id) limpiarEstadoPrivadoAuth();
   estado.authSession = data.session || null;
   estado.authUser = data.user || null;
+  const contextoPermisos = capturarContextoPrivado();
   const permisos = await cargarPermisosUsuarioActual();
+  if (!contextoPrivadoVigente(contextoPermisos)) return;
   await aplicarPermisosAutenticados(permisos);
 }
 
@@ -6648,6 +6700,9 @@ async function cerrarSesionAuth() {
 function limpiarEstadoPrivadoAuth() {
   estado.sesionPrivadaVersion = (estado.sesionPrivadaVersion || 0) + 1;
   estado.permisosAuth = [];
+  estado.requisitosDocumentales = [];
+  estado.filasDocumentacionAsociacion = [];
+  estado.adminAlta = null;
   estado.delegadoDesbloqueado = false;
   estado.delegado = null;
   estado.asociacionDesbloqueada = false;
@@ -6705,7 +6760,9 @@ async function inicializarSesionAuth() {
     estado.authSession = session || null;
     estado.authUser = session?.user || null;
     if (estado.authUser) {
+      const contextoPermisos = capturarContextoPrivado();
       const permisos = await cargarPermisosUsuarioActual();
+      if (!contextoPrivadoVigente(contextoPermisos)) return;
       await aplicarPermisosAutenticados(permisos);
     } else {
       limpiarEstadoPrivadoAuth();
@@ -6714,7 +6771,9 @@ async function inicializarSesionAuth() {
   });
 
   if (estado.authUser) {
+    const contextoPermisos = capturarContextoPrivado();
     const permisos = await cargarPermisosUsuarioActual();
+    if (!contextoPrivadoVigente(contextoPermisos)) return;
     await aplicarPermisosAutenticados(permisos);
   } else {
     renderSesionAuth();
