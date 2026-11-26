@@ -1,0 +1,21 @@
+{
+  "synthetic": true,
+  "viewport": {
+    "name": "desktop",
+    "width": 1440,
+    "height": 900
+  },
+  "isolation": {
+    "chosen": "test-tournament",
+    "stale": false,
+    "tournamentIsolated": true,
+    "organizerIsolated": true,
+    "key": "gestor-torneos_https://wffvmthdmmjwspnozyrv.supabase.co_org-a_test-tournament_planner_simulaciones_v2"
+  },
+  "pageErrors": [],
+  "blockedExternal": [
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A61505%2Fapdb-2027-prueba%2F",
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=http%3A%2F%2F127.0.0.1%3A61505%2Fapdb-2027-prueba%2F"
+  ],
+  "realBackend": false
+}

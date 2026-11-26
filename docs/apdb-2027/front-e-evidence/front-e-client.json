@@ -1,0 +1,20 @@
+{
+  "synthetic": true,
+  "organizationDefaultRequirementsPreserved": true,
+  "staleChecks": 24,
+  "currentCategoryReads": 2,
+  "before": {
+    "selected": "b-new",
+    "plannerCollision": true,
+    "staleLeaked": true
+  },
+  "after": {
+    "selected": "a-old",
+    "plannerCollision": false,
+    "staleLeaked": false
+  },
+  "foreignTournamentPinDenied": true,
+  "lateRequirementsDiscarded": true,
+  "reloadNamespaceStable": true,
+  "otherProjectSeparated": true
+}

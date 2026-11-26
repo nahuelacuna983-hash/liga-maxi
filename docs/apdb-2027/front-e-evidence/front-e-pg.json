@@ -1,0 +1,37 @@
+{
+  "engine": "postgres (PostgreSQL) 17.12",
+  "synthetic": true,
+  "baseline": {
+    "crossOrganizationResult": true,
+    "otherTeamResult": true,
+    "roleOnlySchedule": true,
+    "crossTournamentCorrection": true,
+    "publicDraftVisible": true
+  },
+  "fixed": {
+    "negative": 6,
+    "positive": 3,
+    "additionalNegative": 3,
+    "authorizedCorrection": true
+  },
+  "documentNegative": 7,
+  "documentRows": {
+    "delegateOwn": 1,
+    "associationOwn": 2,
+    "foreignCategoriesDenied": 2
+  },
+  "storage": {
+    "delegateOwn": 1,
+    "associationOwn": 2,
+    "foreignInsertDenied": true,
+    "updateDenied": true,
+    "deleteDenied": true
+  },
+  "privateViewDenied": true,
+  "directUpdateDenied": true,
+  "limitations": [
+    "auth.uid fixture; no GoTrue/JWT verification",
+    "Storage policy SQL only; no Storage HTTP",
+    "no remote state observed"
+  ]
+}

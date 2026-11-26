@@ -4,3 +4,6 @@ informes/
 *.private.json
 node_modules/
 test-results/
+
+# Regenerable synthetic Frente E reports; reviewed evidence is in docs.
+audit-output/
