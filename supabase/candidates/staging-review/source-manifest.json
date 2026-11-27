@@ -1,0 +1,6 @@
+{
+  "migration": "20261126150425_apdb_efg_staging_compatibility.sql",
+  "sourceCandidate": "de2e4ccc097a4f718535d7e163cb990b784ce2d9",
+  "sha256": "e7c15d7dc966fc2096b6984ecfc13627f4826d4925a418f2a5cc39abbc924e0d",
+  "mode": "review-only; explicit preflight fingerprint and backup receipt required"
+}
