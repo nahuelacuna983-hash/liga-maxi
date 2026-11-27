@@ -4,7 +4,7 @@ Fecha: 27/11/2026. Propuesta local sobre `codex/apdb-front-g-integration`, fuent
 
 ## Decisión
 
-**GO condicionado para solicitar una ventana de migración revisada; NO-GO para ejecutarla ahora.** El preflight remoto actual satisface las guardas técnicas observadas, pero faltan respaldo verificable y aceptación de permisos/circuitos por la institución. La migración preparada no amplía asignaciones: conserva el alcance por categoría de la Asociación existente. Por ello esa cuenta no podrá crear categorías en el torneo ni publicar un torneo completo desde esa asignación limitada; esas operaciones requieren un permiso de alcance torneo u organización. No se debe ensanchar ese permiso por automatismo.
+**NO-GO operativo para la migración.** Puede solicitarse al administrador que cierre los requisitos previos descritos al final, pero el respaldo actual no está restaurado con éxito y no hay aceptación institucional real. La migración preparada no amplía asignaciones: conserva el alcance por categoría de la Asociación existente. Por ello esa cuenta no podrá crear categorías en el torneo ni publicar un torneo completo desde esa asignación limitada; esas operaciones requieren una autorización administrativa explícita de alcance torneo u organización. No se debe ensanchar ese permiso por automatismo.
 
 No se ejecutaron escrituras, migraciones, cambios de permisos, autenticación, Storage ni llamadas HTTP remotas. No se inspeccionaron ni copiaron credenciales. La lectura remota de abajo fue exclusivamente de catálogos y resúmenes.
 
@@ -101,3 +101,90 @@ Revertir el cliente EFG primero y mantener acceso cerrado. En una sesión revisa
 Antes de autorizar la escritura, el administrador debe: (1) repetir el preflight de solo lectura inmediatamente antes; (2) confirmar el alcance esperado de Asociación, en particular publicación/creación de categoría; (3) generar y validar respaldo recuperable de DB + Storage; (4) aprobar la huella fresca y el hash del recibo; (5) reservar ventana con acceso cerrado y operador `psql` persistente; (6) aprobar los criterios de aceptación reales para Público, Delegados, Asociación y documentos. Sin las seis evidencias, la condición es **NO-GO**. Al satisfacerlas, puede autorizarse sólo la ejecución de esta migración exacta más su postflight; no autoriza producción, `/liga/`, otras migraciones ni despliegue de cliente.
 
 No se actualizó el ZIP PR #41 ni el kit `operacion-pr41`; no se cambió `main`, `/liga/` ni Staging.
+
+## Cierre de respaldo y ventana — 27/11/2026
+
+### Inventario verificado
+
+| Recurso | Cobertura comprobada | Recuperabilidad comprobada |
+|---|---|---|
+| Dump PostgreSQL Staging del 24/11 | Archivo local en `C:\Users\yanam\Documents\APDB-2027-Backup\apdb-2027-staging.dump`, 487.263 bytes. Su SHA-256 real coincide con el informe local del operador: `8074d05758b2ca40a625ffd1634f013b0f0db93bb3bc9ea5b1380a364296ac11`. `pg_restore 17.12 --list` lee un catálogo de 716 entradas: `public` 28, `auth` 27, `storage` 10, `realtime` 2, `supabase_migrations` 1 y `vault` 1 entradas `TABLE DATA`; lista las extensiones `pg_stat_statements`, `pgcrypto`, `supabase_vault` y `uuid-ossp`. | **No.** El log asociado prueba que `pg_restore --single-transaction` abortó al crear `supabase_vault` porque falta `supabase_vault.control`; la transacción dejó el destino anterior sin tablas. El dump y su catálogo son legibles, pero no se ha demostrado una restauración íntegra. Es una copia del 24/11, no un respaldo de ventana actual. |
+| Auth dentro del dump | Están incluidas tablas/datos de `auth` en el catálogo, incluso el almacén de usuarios y sesiones. No se abrió ni imprimió ningún dato de Auth. | **Parcial/desconocida.** El dump usa `--no-owner --no-acl`; no recupera roles/ACL del clúster. No existe export separado comprobado de configuración de Auth, proveedor externo, parámetros de correo/JWT ni material de recuperación. La presencia de datos de `vault` en el catálogo no prueba que el destino pueda descifrarlos sin la configuración/llave gestionada correspondiente. |
+| Storage dentro del dump | Incluye 10 entradas `TABLE DATA` del esquema `storage` (metadatos). Lectura remota agregada el 27/11: 1 bucket, 0 filas en `storage.objects`, 4 políticas de Storage y 3 filas en `auth.users`. Hay 2 registros `team_documents` con `storage_path` y 0 coincidencias en `storage.objects`; requieren reconciliación documental, no se deben declarar objetos recuperados. | **No integral.** El dump SQL no contiene bytes de los objetos en el almacenamiento externo. El estado observado sin objetos no permite inferir el estado en la fecha del dump ni autoriza a ignorar una exportación separada en el momento del respaldo. No hay export/manifest de bytes de Staging verificado. |
+| ZIP `apdb-2027-respaldo-20261125.zip` | Archivo local de 27.027.046 bytes. El catálogo abrió y se pudieron leer íntegramente los streams de 100 archivos. Raíz `apdb-2027-prueba`, contiene `.htaccess` y recursos del piloto; SHA-256 `3340ecbe66a617d95c5d321e9270fa90dd2094e0f3b0041651c38cc62eeedd15`. | **Sólo archivos web.** No contiene `.dump`, `.sql`, export de Auth ni archivos de Storage. La lectura íntegra de entradas no es una restauración probada en un destino web descartable; no respalda Supabase Staging. No se extrajo encima de ningún sitio en este trabajo. |
+| CI sintético de restore | El informe de restaurador conserva ejecución aprobada en CI contra un Supabase PG17 sintético con `supabase_vault`, Auth/Storage y una fila de prueba. | **Sólo sintético.** No es una restauración de este dump ni de datos Staging. |
+
+No se encontraron en el directorio privado revisado un export separado de Auth, `storage-api-manifest.json`, ni un paquete de bytes de Storage. El script de exportación de Storage existente (`tools/supabase-storage-backup.cjs`) **rechaza endpoints hosted** y sólo permite localhost; no se usó para Staging. No se leyeron archivos de configuración privada ni credenciales.
+
+### Permisos vigentes y operaciones
+
+- **Asociación** conserva su asignación actual `can_view`, gestión/corrección/carga deportiva y documental, gestión de usuarios y revisión documental, acotada a un torneo y categoría, sin equipo específico. Las pruebas sintéticas E/F/G demuestran operaciones deportivas en ese alcance y rechazos al cruzar categoría/torneo/organización. Esta migración no inserta ni modifica permisos.
+- Con esa asignación de categoría, puede administrar equipos de la categoría autorizada y corregir/cargar resultados dentro de sus alcances concedidos. No puede crear una categoría que aún no forma parte de su scope ni publicar/retirar un torneo completo: ambas operaciones exigen alcance torneo u organización. Cualquier ampliación necesita una aprobación administrativa separada, previa y explícita; no se infiere del rol ni de `can_manage_users`.
+- `can_manage_users=true` habilita por contrato las RPC actuales de asignación/revocación de Delegados a nivel de organización; se comprobó su definición/ACL remota en lectura. El actor, Delegado destino y equipo deben ser de esa organización. Ese alcance administrativo es independiente del scope deportivo por categoría y debe constar en la aceptación real de Asociación.
+- **Delegado** mantiene su asignación a torneo, categoría y equipo, con carga de resultados y documentos y sin gestión/corrección. La prueba sintética permite su propio equipo y niega otros. La aceptación real autenticada aún falta.
+
+### Preflight inmediato y huellas
+
+El archivo `supabase/candidates/staging-review/preflight-readonly.sql` abre `BEGIN TRANSACTION READ ONLY`, calcula fingerprint en la primera consulta, presenta definiciones/owners/grants/policies, conteos e irregularidades agregadas, y termina con `ROLLBACK`. Repetirlo desde una conexión TLS autorizada inmediatamente antes de la ventana y guardar la salida fuera de Git, en almacenamiento protegido. Su primer fingerprint corresponde a la misma instantánea de esa transacción. `fingerprint-query.sql` queda como cálculo independiente de solo lectura.
+
+Preparación del entorno de operador (contraseña sólo en `PGPASSFILE` local protegido; nunca en el comando, repo o log):
+
+```powershell
+$Repo = 'C:\Users\yanam\apdb-front-e'
+Set-Location $Repo
+$env:PGHOST = 'db.wffvmthdmmjwspnozyrv.supabase.co'
+$env:PGPORT = '5432'
+$env:PGDATABASE = 'postgres'
+$env:PGSSLMODE = 'require'
+$env:PGUSER = '<usuario-operador-autorizado>'
+$env:PGPASSFILE = '<archivo-pgpass-protegido-fuera-del-repo>'
+psql -X -v ON_ERROR_STOP=1 --file supabase/candidates/staging-review/preflight-readonly.sql
+```
+
+El comando anterior es exclusivamente el preflight de lectura. Para la migración —sólo tras las seis autorizaciones— abrir una única sesión `psql` persistente, emitir `set_config` con fingerprint/recibo aprobados y cargar la migración exacta en esa conexión, sin reconectar. El `SET` de sesión no debe guardarse en `.ps1`, Git ni un log. Si el endpoint/rol no puede ejecutar el preflight completo, detenerse; no sustituirlo por una URL/pooler ni por un rol menos privilegiado sin nueva revisión.
+
+Referencias de bytes conocidas para comparar, no para reutilizar como aprobación:
+
+- Catálogo Staging consultado en lectura el 27/11: `7ea1c7bc42b06310edd4dc989917fb3db7b4f75f6d04555b2b85beb2e0d67dc9`. La lectura de huella repetida en este cierre coincidió con la anterior. Antes de migrar debe recalcularse y aprobarse la salida fresca; cualquier diferencia es **STOP**, aunque sea legítima.
+- Migración exacta de esta rama: SHA-256 `e7c15d7dc966fc2096b6984ecfc13627f4826d4925a418f2a5cc39abbc924e0d`, comprobado contra `source-manifest.json`.
+- Dump Staging de 24/11: SHA-256 `8074d05758b2ca40a625ffd1634f013b0f0db93bb3bc9ea5b1380a364296ac11`; acredita la identidad de esos bytes, no su restaurabilidad ni vigencia.
+- No existe aún un recibo de respaldo integral verificado. **No introducir ningún hash inventado** en `migration-context-template.sql`. La migración comprueba sólo que el valor de recibo tenga 64 dígitos hexadecimales; no valida por sí sola contenido, custodia ni restauración.
+
+El recibo previo a una eventual autorización debe ser externo al repositorio, revisado por el responsable y su hash SHA-256 debe calcularse sobre un manifiesto que incluya como mínimo: proyecto origen, hora y operador, versión de clientes/servidor, nombre/cobertura/bytes/SHA del dump, SHA del catálogo, destino y resultado del restore, reporte de comparación sanitizado, cobertura Auth/ACL/config, inventario/bytes/hashes de Storage (o conteo cero vuelto a comprobar), incidencias y aprobación. No debe contener contraseñas, tokens, usuarios, archivos médicos ni valores secretos. Hashes sin restore y sin inventario Auth/Storage no constituyen recibo suficiente.
+
+### Restauración descartable: procedimiento listo y límite actual
+
+La secuencia queda preparada para el dump ya existente, pero **no se puede ejecutar exitosamente aquí**: Windows sólo tiene PostgreSQL 17.12 independiente; falta `supabase_vault.control`, no se encontró Docker ni Supabase CLI, y ya hay un log auténtico del restore abortado en esa extensión. No saltar la extensión, no usar un stub ni restaurar parcialmente para declarar GO.
+
+Cuando el administrador disponga de un runtime Supabase compatible PG17 local, separado, sin túnel/proxy remoto, con las extensiones incluidas en el catálogo y una DB descartable nueva y vacía, la secuencia exacta es:
+
+```powershell
+$Repo = 'C:\Users\yanam\apdb-front-e'
+$Dump = 'C:\Users\yanam\Documents\APDB-2027-Backup\apdb-2027-staging.dump'
+$Out = 'C:\APDB-Privado\restore-test-20261127' # nueva, fuera del repo y con acceso restringido
+Set-Location $Repo
+$env:Path = 'C:\Program Files\PostgreSQL\17\bin;' + $env:Path
+# Crear apdb_restore_test vacía dentro del runtime local comprobado, nunca en un host remoto.
+createdb --host=127.0.0.1 --port=<PUERTO_LOCAL> --username=postgres apdb_restore_test
+pwsh -NoProfile -File tools/apdb-supabase-restore-local.ps1 `
+  -Mode preflight -DumpPath $Dump -TargetDatabase apdb_restore_test `
+  -TargetHost 127.0.0.1 -TargetPort <PUERTO_LOCAL> -TargetUser postgres `
+  -OutputDirectory $Out
+pwsh -NoProfile -File tools/apdb-supabase-restore-local.ps1 `
+  -Mode restore -DumpPath $Dump -TargetDatabase apdb_restore_test `
+  -TargetHost 127.0.0.1 -TargetPort <PUERTO_LOCAL> -TargetUser postgres `
+  -OutputDirectory $Out
+```
+
+La contraseña se proporciona sólo mediante `PGPASSFILE` local protegido o prompt oculto; no como argumento. Preflight debe producir `APDB_SUPABASE_RESTORE_PREFLIGHT_OK`; restore actualmente sólo emite `APDB_SUPABASE_RESTORE_EXECUTED_VERIFICATION_PENDING`, no aprobación integral. Después se requieren conteos de datos comparables al snapshot fuente, revisión de errores/objetos, comparación de snapshots sanitizados (`tools/apdb-compare-snapshots.cjs` cubre catálogo/funciones/RLS/Auth/Storage, no filas ni bytes), comprobación de roles/ACL y validación de Auth gestionado, Storage, documentos y URLs. Un restore parcial, una sección faltante, diferencia no explicada o comparación de bytes fallida es **NO-GO**. No limpiar ni borrar el dump de origen al terminar.
+
+### Requisitos definitivos antes de autorizar cambio
+
+1. Proveer un entorno local descartable Supabase PG17 con `supabase_vault` y demás extensiones requeridas; restaurar el dump íntegro y resolver los fallos hasta tener comparación aprobada. No existe ese entorno en esta estación.
+2. Obtener un **respaldo nuevo** para la ventana: dump DB y catálogo legible; validar Auth (datos, roles/ACL, configuración y recuperación de secretos) por separado; exportar bytes privados de Storage y probar hashes si el inventario fresco no es cero. El dump del 24/11 falla restore y es insuficiente.
+3. Investigar los dos `team_documents.storage_path` sin objeto correspondiente y decidir la acción documental institucional sin borrar filas ni inventar archivos.
+4. Asociación confirma por escrito las operaciones permitidas con su scope actual y el alcance organizacional de `can_manage_users`; cualquier permiso adicional se gestiona y aprueba por separado, nunca como parte de esta migración.
+5. Completar aceptación real autorizada de Público, Delegado, Asociación, documentos/Auth/Storage; pruebas sintéticas no equivalen a sesiones institucionales.
+6. Repetir `preflight-readonly.sql` en ventana, verificar la huella fresca, revisar SHA de migración y aprobar recibo integral. Mantener acceso cerrado; el responsable autoriza expresamente sólo esa migración y el postflight.
+
+Hasta completar los seis puntos: **NO-GO operativo**, sin excepciones por el hash correcto o por CI sintético. No se creó, leyó ni alteró ningún secreto; no se modificó Staging, PR #41, el ZIP, el kit, permisos, `main`, producción ni `/liga/`.
