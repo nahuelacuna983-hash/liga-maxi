@@ -72,6 +72,7 @@ const estado = {
   authSession: null,
   authUser: null,
   permisosAuth: [],
+  authInicializada: false,
   asociacionInicializada: false
 };
 let playoffsRenderRevision = 0;
@@ -144,13 +145,13 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   const contextoDescubrimiento = capturarContextoPrivado();
   // Institutional discovery must never select another organizer's newest tournament.
   let organizacionId = null;
-  if (window.APDB_STAGING === true) {
+  if (window.APDB_STAGING === true && !(estado.authUser?.id && torneoPreferido)) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
       .select("id").eq("slug", APP_CONFIG.organizacionActiva.storageSlug).maybeSingle();
     if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
     if (error || !organizacion?.id) {
-      limpiarEstadoPrivadoAuth(); estado.torneoActivo = null; TORNEO_ID = "";
-      throw new Error("Organizacion institucional no disponible.");
+      console.warn("No se pudo descubrir la organización institucional; se mantiene disponible el acceso Auth.");
+      return null;
     }
     organizacionId = organizacion.id;
     APP_CONFIG.organizacionActiva.id = organizacionId;
@@ -6790,6 +6791,8 @@ function limpiarEstadoPrivadoAuth() {
 }
 
 async function inicializarSesionAuth() {
+  if (estado.authInicializada) return;
+  estado.authInicializada = true;
   const { data } = await supabaseClient.auth.getSession();
   estado.authSession = data?.session || null;
   estado.authUser = data?.session?.user || null;
@@ -11816,7 +11819,15 @@ async function inicializar() {
       refrescarPublicoCategoria(e.target.value);
     });
 
-    await cargarTorneoActivo();
+    // Auth must be ready before institutional discovery. A missing public
+    // organization row must not prevent the private login screen from loading.
+    await inicializarSesionAuth();
+    try {
+      await cargarTorneoActivo();
+    } catch (error) {
+      console.warn("No se pudo descubrir el torneo institucional al iniciar:", error.message);
+      setStatus($("auth-status"), "La sesión está disponible; no se pudo cargar la organización institucional.", "warn");
+    }
 
     const categorias = await cargarCategorias();
     estado.categorias = categorias;
