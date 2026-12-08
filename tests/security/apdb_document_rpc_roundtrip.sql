@@ -92,6 +92,11 @@ end $rollback$;
 
 do $verified$
 begin
+  raise notice 'APDB_DOCUMENT_ACL_DIAGNOSTIC team_before=% current=% player_before=% current=%',
+    (select relacl from document_rpc_relation_snapshot where relname='v_team_documents_admin'),
+    (select relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_team_documents_admin'),
+    (select relacl from document_rpc_relation_snapshot where relname='v_player_documents_admin'),
+    (select relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_player_documents_admin');
   if (select relacl::text from pg_class where relname='v_team_documents_admin') is distinct from (select relacl from document_rpc_relation_snapshot where relname='v_team_documents_admin') then raise exception 'APDB_TEAM_VIEW_ACL_NOT_RESTORED'; end if;
   if (select relacl::text from pg_class where relname='v_player_documents_admin') is distinct from (select relacl from document_rpc_relation_snapshot where relname='v_player_documents_admin') then raise exception 'APDB_PLAYER_VIEW_ACL_NOT_RESTORED'; end if;
   if (select count(*) from team_documents) <> 2 or (select count(*) from player_documents) <> 2 then raise exception 'APDB_DOCUMENT_DATA_NOT_PRESERVED'; end if;
