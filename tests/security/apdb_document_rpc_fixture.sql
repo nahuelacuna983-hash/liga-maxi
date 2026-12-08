@@ -1,6 +1,16 @@
 -- Isolated PostgreSQL fixture: synthetic schema only, never against real/staging.
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE anon NOLOGIN;
+-- Roles are cluster-global in PostgreSQL. The workflow runs several databases
+-- on one cluster, so reuse the synthetic Supabase roles when an earlier suite
+-- already created them; do not alter their existing memberships or grants.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+END $$;
 CREATE SCHEMA IF NOT EXISTS auth;
 GRANT USAGE ON SCHEMA auth TO authenticated, anon;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
