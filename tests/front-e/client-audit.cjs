@@ -6,7 +6,7 @@ function section(src,name){const re=new RegExp('^(?:async )?function '+name+'\\(
 const names=['claveSimulacionesPlanner','cargarTorneoActivo','capturarContextoPrivado','contextoPrivadoVigente','cargarDocumentosCategoria','cargarDocumentosJugadoresCategoria','cargarJugadoresDirectosCategoria','cargarJugadoresCategoria','cargarRequisitosDocumentales','cargarDocumentosDriveCategoria','cargarAuditoriaDocumentalCategoria','cargarAuditoriasIACategoria','limpiarEstadoPrivadoAuth'];
 function context(source){
  const state={authUser:{id:'user-a'},sesionPrivadaVersion:0,categorias:[],documentosPorCategoriaId:{},documentosJugadoresPorCategoriaId:{},jugadoresPorCategoriaId:{}};
- const c=vm.createContext({console,estado:state,window:{APDB_STAGING:true},APP_CONFIG:{producto:{storageRoot:'app'},organizacionActiva:{id:'apdb',storageSlug:'audit-a'}},TORNEO_ID:'t-initial',TORNEO_ID_FALLBACK:'historical',SUPABASE_URL:'https://synthetic.invalid',contarPartidosTorneo:async()=>1,aplicarConfiguracionVisual:()=>{},$:()=>null,
+ const c=vm.createContext({console,estado:state,window:{APDB_STAGING:true},APP_CONFIG:{producto:{storageRoot:'app'},organizacionActiva:{id:'apdb',slug:'audit-a',storageSlug:'audit-a'}},TORNEO_ID:'t-initial',TORNEO_ID_FALLBACK:'historical',SUPABASE_URL:'https://synthetic.invalid',contarPartidosTorneo:async()=>1,aplicarConfiguracionVisual:()=>{},$:()=>null,
   aplicarBloqueoDelegado:()=>{},aplicarBloqueoAsociacion:()=>{},renderDocumentacionDelegado:()=>{},normalizarJugadoresDesdeDocumentos:rows=>rows,slugify:s=>s});
  for(const name of names){const body=section(source,name);if(body)vm.runInContext(body,c);}
  return c;

@@ -22,10 +22,10 @@ const APP_CONFIG = {
     storageRoot: "gestor-torneos"
   },
   organizacionActiva: {
-    id: "apdb",
+    id: null,
+    slug: "apdb",
     nombre: "APdB",
     torneoLabel: window.APDB_STAGING === true ? "Temporada 2027" : "Liga Maxi",
-    storageSlug: "apdb"
   }
 };
 
@@ -73,6 +73,7 @@ const estado = {
   authUser: null,
   permisosAuth: [],
   authInicializada: false,
+  registroUsoDisponible: true,
   asociacionInicializada: false
 };
 let playoffsRenderRevision = 0;
@@ -147,7 +148,7 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   let organizacionId = null;
   if (window.APDB_STAGING === true && !(estado.authUser?.id && torneoPreferido)) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
-      .select("id").eq("slug", APP_CONFIG.organizacionActiva.storageSlug).maybeSingle();
+      .select("id").eq("slug", APP_CONFIG.organizacionActiva.slug).maybeSingle();
     if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
     if (error || !organizacion?.id) {
       console.warn("No se pudo descubrir la organización institucional; se mantiene disponible el acceso Auth.");
@@ -305,6 +306,8 @@ function obtenerTipoDispositivo() {
 }
 
 async function registrarUso(eventType, detalle = {}) {
+  if (window.APDB_STAGING === true && !estado.authUser) return;
+  if (window.APDB_STAGING === true && estado.registroUsoDisponible === false) return;
   try {
     await supabaseClient
       .from("app_usage_events")
@@ -321,6 +324,9 @@ async function registrarUso(eventType, detalle = {}) {
         user_agent: navigator.userAgent || null
       });
   } catch (error) {
+    if (window.APDB_STAGING === true && /403|permission denied|not authorized/i.test(error.message || "")) {
+      estado.registroUsoDisponible = false;
+    }
     console.warn("No se pudo registrar uso:", error.message);
   }
 }
@@ -1128,6 +1134,10 @@ async function cargarEquiposCategoria(categoriaId, force = false) {
 async function cargarDocumentosCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
+  if (window.APDB_DOCUMENT_RPC_UNAVAILABLE === true) {
+    estado.documentosPorCategoriaId[categoriaId] = [];
+    return estado.documentosPorCategoriaId[categoriaId];
+  }
 
   if (!force && estado.documentosPorCategoriaId[categoriaId]) {
     return estado.documentosPorCategoriaId[categoriaId];
@@ -1138,6 +1148,9 @@ async function cargarDocumentosCategoria(categoriaId, force = false) {
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
+    if (/404|PGRST202|does not exist|not found/i.test(error.message || "")) {
+      window.APDB_DOCUMENT_RPC_UNAVAILABLE = true;
+    }
     console.warn("No se pudieron cargar documentos por equipo:", error.message);
     estado.documentosPorCategoriaId[categoriaId] = [];
     return estado.documentosPorCategoriaId[categoriaId];
@@ -1150,6 +1163,10 @@ async function cargarDocumentosCategoria(categoriaId, force = false) {
 async function cargarJugadoresCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
+  if (window.APDB_DOCUMENT_RPC_UNAVAILABLE === true) {
+    estado.jugadoresPorCategoriaId[categoriaId] = [];
+    return estado.jugadoresPorCategoriaId[categoriaId];
+  }
 
   if (!force && estado.jugadoresPorCategoriaId[categoriaId]) {
     return estado.jugadoresPorCategoriaId[categoriaId];
@@ -1162,6 +1179,9 @@ async function cargarJugadoresCategoria(categoriaId, force = false) {
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
+    if (/404|PGRST202|does not exist|not found/i.test(error.message || "")) {
+      window.APDB_DOCUMENT_RPC_UNAVAILABLE = true;
+    }
     console.warn("No se pudieron cargar jugadores documentales:", error.message);
     estado.jugadoresPorCategoriaId[categoriaId] = [];
     return estado.jugadoresPorCategoriaId[categoriaId];
@@ -1213,6 +1233,10 @@ async function cargarJugadoresDirectosCategoria(categoriaId) {
 async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
+  if (window.APDB_DOCUMENT_RPC_UNAVAILABLE === true) {
+    estado.documentosJugadoresPorCategoriaId[categoriaId] = [];
+    return estado.documentosJugadoresPorCategoriaId[categoriaId];
+  }
 
   if (!force && estado.documentosJugadoresPorCategoriaId[categoriaId]) {
     return estado.documentosJugadoresPorCategoriaId[categoriaId];
@@ -1223,6 +1247,9 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
+    if (/404|PGRST202|does not exist|not found/i.test(error.message || "")) {
+      window.APDB_DOCUMENT_RPC_UNAVAILABLE = true;
+    }
     console.warn("No se pudieron cargar documentos por jugador:", error.message);
     estado.documentosJugadoresPorCategoriaId[categoriaId] = [];
     return estado.documentosJugadoresPorCategoriaId[categoriaId];
@@ -1271,6 +1298,12 @@ async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
 async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
+  if (estado.authUser && estado.permisosAuth?.length &&
+      typeof puedeAccederAsociacion === "function" &&
+      !puedeAccederAsociacion(estado.permisosAuth)) {
+    estado.auditoriaDocumentalPorCategoriaId[categoriaId] = [];
+    return estado.auditoriaDocumentalPorCategoriaId[categoriaId];
+  }
 
   if (!force && estado.auditoriaDocumentalPorCategoriaId[categoriaId]) {
     await cargarAuditoriasIACategoria(categoriaId, false);
@@ -5276,7 +5309,7 @@ async function subirDocumentoDelegado(event) {
 
   for (const file of files) {
     const storagePath = [
-      APP_CONFIG.organizacionActiva.storageSlug,
+      APP_CONFIG.organizacionActiva.slug,
       temporada,
       slugify(categoriaNombre),
       documento.equipo_id || slugify(documento.equipo_nombre),
@@ -5791,7 +5824,7 @@ async function subirDocumentoJugadorDelegado(event) {
   }
 
   const storagePath = [
-    APP_CONFIG.organizacionActiva.storageSlug,
+    APP_CONFIG.organizacionActiva.slug,
     temporada,
     slugify(categoriaNombre),
     documento.equipo_id || slugify(documento.equipo_nombre),
