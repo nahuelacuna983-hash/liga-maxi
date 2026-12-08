@@ -2,7 +2,9 @@
 
 -- Disposable-only round trip. The snapshot is metadata, never document data.
 create temp table document_rpc_relation_snapshot as
-select c.relname, c.relacl::text as relacl, c.reloptions::text[] as reloptions
+select c.relname, c.relacl::text as relacl, c.reloptions::text[] as reloptions,
+       (select coalesce(string_agg(format('%s:%s:%s',x.grantee,x.privilege_type,x.is_grantable),',' order by x.grantee,x.privilege_type,x.is_grantable),'')
+          from aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x) as effective_acl
 from pg_class c join pg_namespace n on n.oid=c.relnamespace
 where n.nspname='public' and c.relname in ('v_team_documents_admin','v_player_documents_admin');
 
@@ -97,12 +99,13 @@ begin
     (select relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_team_documents_admin'),
     (select relacl from document_rpc_relation_snapshot where relname='v_player_documents_admin'),
     (select relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_player_documents_admin');
-  if (select relacl::text from pg_class where relname='v_team_documents_admin') is distinct from (select relacl from document_rpc_relation_snapshot where relname='v_team_documents_admin') then raise exception 'APDB_TEAM_VIEW_ACL_NOT_RESTORED'; end if;
-  if (select relacl::text from pg_class where relname='v_player_documents_admin') is distinct from (select relacl from document_rpc_relation_snapshot where relname='v_player_documents_admin') then
+  if (select (select coalesce(string_agg(format('%s:%s:%s',x.grantee,x.privilege_type,x.is_grantable),',' order by x.grantee,x.privilege_type,x.is_grantable),'') from aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_team_documents_admin') is distinct from (select effective_acl from document_rpc_relation_snapshot where relname='v_team_documents_admin') then raise exception 'APDB_TEAM_VIEW_ACL_NOT_RESTORED'; end if;
+  if (select (select coalesce(string_agg(format('%s:%s:%s',x.grantee,x.privilege_type,x.is_grantable),',' order by x.grantee,x.privilege_type,x.is_grantable),'') from aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_player_documents_admin') is distinct from (select effective_acl from document_rpc_relation_snapshot where relname='v_player_documents_admin') then
     raise exception 'APDB_PLAYER_VIEW_ACL_NOT_RESTORED before=% current=%',
-      (select relacl from document_rpc_relation_snapshot where relname='v_player_documents_admin'),
-      (select relacl::text from pg_class where relname='v_player_documents_admin');
+      (select effective_acl from document_rpc_relation_snapshot where relname='v_player_documents_admin'),
+      (select (select coalesce(string_agg(format('%s:%s:%s',x.grantee,x.privilege_type,x.is_grantable),',' order by x.grantee,x.privilege_type,x.is_grantable),'') from aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname='v_player_documents_admin');
   end if;
+  if (select reloptions from pg_class where relname='v_team_documents_admin') is distinct from (select reloptions from document_rpc_relation_snapshot where relname='v_team_documents_admin') or (select reloptions from pg_class where relname='v_player_documents_admin') is distinct from (select reloptions from document_rpc_relation_snapshot where relname='v_player_documents_admin') then raise exception 'APDB_DOCUMENT_VIEW_OPTIONS_NOT_RESTORED'; end if;
   if (select count(*) from team_documents) <> 2 or (select count(*) from player_documents) <> 2 then raise exception 'APDB_DOCUMENT_DATA_NOT_PRESERVED'; end if;
   raise notice 'APDB_DOCUMENT_RPC_ROUNDTRIP_OK';
 end $verified$;
