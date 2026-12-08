@@ -68,12 +68,12 @@ end $installed$;
 do $rollback$
 declare r record; option text; command text;
 begin
-  for r in select command from document_rpc_revoke_commands loop execute r.command; end loop;
+  for r in select c.command from document_rpc_revoke_commands c loop execute r.command; end loop;
   execute 'revoke all on public.v_team_documents_admin from public,anon,authenticated';
   execute 'revoke all on public.v_player_documents_admin from public,anon,authenticated';
   execute 'revoke all on function public.apdb_list_team_documents(uuid) from public,anon,authenticated';
   execute 'revoke all on function public.apdb_list_player_documents(uuid) from public,anon,authenticated';
-  for r in select command from document_rpc_restore_commands loop execute r.command; end loop;
+  for r in select c.command from document_rpc_restore_commands c loop execute r.command; end loop;
   execute 'alter view public.v_team_documents_admin reset (security_invoker,security_barrier)';
   execute 'alter view public.v_player_documents_admin reset (security_invoker,security_barrier)';
   for r in select relname,reloptions from document_rpc_relation_snapshot loop
