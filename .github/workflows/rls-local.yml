@@ -103,3 +103,20 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/liga_maxi_admin
           APDB_ADMIN_DATABASE: liga_maxi_admin
         run: node tests/postgres-administrative-rpc.cjs
+      - name: Create isolated documentary RPC database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: createdb liga_maxi_documents
+      - name: Run documentary RPC install and exact rollback round trip
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: liga_maxi_documents
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/security/apdb_document_rpc_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f tests/security/apdb_document_rpc_roundtrip.sql
