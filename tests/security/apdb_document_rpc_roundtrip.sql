@@ -26,6 +26,7 @@ begin
     join pg_namespace n on n.oid=c.relnamespace
     cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x
     where n.nspname='public' and c.relname in ('v_team_documents_admin','v_player_documents_admin')
+      and c.relacl is not null
   loop
     role_sql := case when r.grantee=0 then 'PUBLIC' else quote_ident(pg_get_userbyid(r.grantee)) end;
     insert into document_rpc_revoke_commands values(format('revoke all on public.%I from %s',r.relname,role_sql));
@@ -36,6 +37,7 @@ begin
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x
     where n.nspname='public' and p.proname in ('apdb_list_team_documents','apdb_list_player_documents')
+      and p.proacl is not null
   loop
     role_sql := case when r.grantee=0 then 'PUBLIC' else quote_ident(pg_get_userbyid(r.grantee)) end;
     insert into document_rpc_revoke_commands values(format('revoke all on function %s from %s',r.signature,role_sql));
