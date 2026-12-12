@@ -74,6 +74,8 @@ jobs:
         run: supabase db reset --local
       - name: Verify scoped player roster with local JWT identities
         run: node tests/apdb-scoped-player-roster-isolated-integration.cjs
+      - name: Verify scoped documentary requirements with local JWT identities
+        run: node tests/apdb-scoped-document-requirements-isolated-integration.cjs
       - name: Verify eligibility RPC with authenticated synthetic identities
         run: node tests/apdb-player-eligibility-isolated-integration.cjs
       - name: Verify private Storage against real scoped JWT identities
