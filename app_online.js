@@ -9194,7 +9194,10 @@ async function prepararAltaAdministrativa() {
       categoryName: categoria,
       teamNames: equipos
     });
-    await aplicarPermisosAutenticados(permisos, row?.tournament_id || row?.torneo_id);
+    // Creating an institutional tournament must not silently replace the
+    // currently authorized tournament: the new one does not yet have scoped
+    // user permissions and switching would disable delegation controls.
+    // The explicit new category remains available for scoped assignment below.
     poblarSelectCategorias("asociacion-categoria", estado.categorias);
     poblarSelectCategorias("planner-categoria", estado.categorias);
     const tournamentId = row?.tournament_id || row?.torneo_id;
