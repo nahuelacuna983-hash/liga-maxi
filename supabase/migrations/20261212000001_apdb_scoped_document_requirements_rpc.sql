@@ -3,8 +3,7 @@
 BEGIN;
 
 CREATE FUNCTION public.apdb_list_document_requirements_scoped(
-  p_torneo_id uuid,
-  p_categoria_id uuid
+  p_torneo_id uuid
 )
 RETURNS TABLE (
   id uuid,
@@ -24,7 +23,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, auth
 AS $fn$
 BEGIN
-  IF auth.uid() IS NULL OR p_torneo_id IS NULL OR p_categoria_id IS NULL THEN
+  IF auth.uid() IS NULL OR p_torneo_id IS NULL THEN
     RAISE EXCEPTION 'APDB_DOCUMENT_ACCESS_DENIED' USING ERRCODE = '42501';
   END IF;
 
@@ -34,17 +33,16 @@ BEGIN
          r.activo, r.scope, r.allows_multiple_files
   FROM public.document_requirements AS r
   JOIN public.torneos AS t ON t.id = p_torneo_id
-  JOIN public.categorias AS c ON c.id = p_categoria_id
-                            AND c.torneo_id = t.id
   WHERE t.temporada = '2027'
     AND r.activo IS TRUE
     AND r.organizacion_id = t.organizacion_id
     AND r.torneo_id = t.id
-    AND (r.categoria_id IS NULL OR r.categoria_id = c.id)
     AND EXISTS (
       SELECT 1
-      FROM public.equipos AS e
-      WHERE e.categoria_id = c.id
+      FROM public.categorias AS c
+      JOIN public.equipos AS e ON e.categoria_id = c.id
+      WHERE c.torneo_id = t.id
+        AND (r.categoria_id IS NULL OR r.categoria_id = c.id)
         AND public.apdb_document_access_allowed(
           r.organizacion_id, c.id, e.id
         )
@@ -76,7 +74,7 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.apdb_list_document_requirements_scoped(uuid,uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.apdb_list_document_requirements_scoped(uuid,uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.apdb_list_document_requirements_scoped(uuid,uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.apdb_list_document_requirements_scoped(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.apdb_list_document_requirements_scoped(uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.apdb_list_document_requirements_scoped(uuid) TO authenticated;
 COMMIT;
