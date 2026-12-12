@@ -10,6 +10,8 @@ if (window.APDB_STAGING === true && (
   throw new Error("Configuracion Supabase de staging invalida; se cancelo la inicializacion.");
 }
 const SUPABASE_URL = window.APDB_SUPABASE_URL || APDB_PRODUCTION_SUPABASE_URL;
+// Only the disposable local runner may use browser-selected test tournament scope.
+const APDB_LOCAL_ISOLATED = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/i.test(SUPABASE_URL);
 const SUPABASE_ANON_KEY = window.APDB_SUPABASE_ANON_KEY || "sb_publishable_HtooEUIqEorzX3ODPOwLXQ_iulhXEdL";
 const TORNEO_ID_FALLBACK = "7d0971e3-66ee-4791-bcbf-bace1d2fefb9";
 let TORNEO_ID = TORNEO_ID_FALLBACK;
@@ -163,7 +165,7 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   const consultarTorneos = () => {
     let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado, public_visible");
     if (organizacionId) query = query.eq("organizacion_id", organizacionId);
-    if (window.APDB_STAGING === true && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
+    if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
     return query;
   };
   const { data: torneosTrabajo, error: errorTrabajo } = await consultarTorneos()
@@ -6674,7 +6676,7 @@ function renderSesionAuth() {
 
 async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
   const usuarioInicial = estado.authUser?.id;
-  if (window.APDB_STAGING === true && usuarioInicial) {
+  if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && usuarioInicial) {
     await cargarTorneoActivo(torneoPreferido || (permisos || []).find(p => p.torneo_id)?.torneo_id || null);
     if (estado.authUser?.id !== usuarioInicial) return;
     await cargarCategorias();
