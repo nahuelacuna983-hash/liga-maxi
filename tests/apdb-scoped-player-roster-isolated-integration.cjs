@@ -65,6 +65,13 @@ async function account(label){
     const member=await roster(delegate.token);
     assert.equal(member.code,200,JSON.stringify(member.data));
     assert.deepEqual(member.data.map(row=>row.id),[players[0]],"Delegate must only see its team");
+    const unscoped=await roster(association.token);
+    assert.equal(unscoped.code,200,JSON.stringify(unscoped.data));
+    assert.equal(unscoped.data.length,0,"Association without review grant must see no players");
+    await db.query(
+      "insert into public.app_user_permissions(user_id,organizacion_id,torneo_id,categoria_id,can_view,can_review_documents) values($1,$2,$3,$4,true,true)",
+      [association.id,orgA,tournament,category]
+    );
     const assoc=await roster(association.token);
     assert.equal(assoc.code,200,JSON.stringify(assoc.data));
     const actual=new Set(assoc.data.map(row=>row.id));
