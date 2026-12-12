@@ -2359,11 +2359,22 @@ function obtenerEquiposCategoria(nombreCategoria) {
   }
 
   const equipos = new Set();
+  const add = (nombre) => {
+    const value = String(nombre || "").trim();
+    if (value) equipos.add(value);
+  };
 
+  // When the sports reader is unavailable, authorized documentary records
+  // still identify the teams the Association or Delegate may review.
+  if (categoria?.id) {
+    for (const doc of estado.documentosPorCategoriaId[categoria.id] || []) add(doc.equipo_nombre);
+    for (const doc of estado.documentosJugadoresPorCategoriaId[categoria.id] || []) add(doc.equipo_nombre);
+    for (const player of estado.jugadoresPorCategoriaId[categoria.id] || []) add(player.equipo_nombre);
+  }
   partidos.forEach((p) => {
-    if (p.local) equipos.add(p.local);
-    if (p.visitante) equipos.add(p.visitante);
-    if (p.libre) equipos.add(p.libre);
+    add(p.local);
+    add(p.visitante);
+    add(p.libre);
   });
 
   return Array.from(equipos).sort((a, b) => a.localeCompare(b));
