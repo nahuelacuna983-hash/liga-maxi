@@ -42,6 +42,7 @@ jobs:
           node tests/app-online-administrative-onboarding-contract.cjs
           node tests/apdb-document-rpc-contract.cjs
           node tests/apdb-scoped-player-roster-contract.cjs
+          node tests/apdb-scoped-document-requirements-contract.cjs
           node tests/apdb-staging-preinstall-readonly-contract.cjs
           node tests/apdb-packs-ab-contract.cjs
 
