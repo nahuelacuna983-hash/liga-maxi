@@ -1200,20 +1200,22 @@ async function cargarJugadoresDirectosCategoria(categoriaId) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
+  // This scoped RPC includes players who have not submitted any documents.
+  // Direct SELECT on team_players is intentionally forbidden by RLS/grants.
+  // No insecure fallback: a missing RPC is an explicit unavailable state.
   const { data, error } = await supabaseClient
-    .from("team_players")
-    .select("id, categoria_id, equipo_id, equipo_nombre, nombre, dni, dorsal, activo, baja_solicitada, baja_motivo, baja_solicitada_por, baja_solicitada_en")
-    .eq("categoria_id", categoriaId)
-    .eq("activo", true)
+    .rpc("apdb_list_team_players_for_documents", { p_categoria_id: categoriaId })
     .order("equipo_nombre", { ascending: true })
     .order("nombre", { ascending: true });
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
-    console.warn("No se pudieron cargar jugadores directos:", error.message);
+    console.warn("No se pudo cargar el plantel documental autorizado:", error.message);
+    estado.plantelDocumentalError = error.message;
     return [];
   }
 
+  estado.plantelDocumentalError = "";
   return (data || []).map((row) => ({
     id: row.id,
     categoria_id: row.categoria_id,
