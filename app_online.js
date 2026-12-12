@@ -163,7 +163,13 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     contextoDescubrimiento.organizacion = organizacionId;
   }
   const consultarTorneos = () => {
-    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado, public_visible");
+    // The disposable CI schema predates the optional public_visible column.
+    // Hosted Staging retains publication state; local CI still discovers the
+    // correct scoped tournament rather than discarding all permissions.
+    const torneoFields = APDB_LOCAL_ISOLATED
+      ? "id, organizacion_id, nombre, temporada, tipo, estado"
+      : "id, organizacion_id, nombre, temporada, tipo, estado, public_visible";
+    let query = supabaseClient.from("torneos").select(torneoFields);
     if (organizacionId) query = query.eq("organizacion_id", organizacionId);
     if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
     return query;
