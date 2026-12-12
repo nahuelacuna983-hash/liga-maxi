@@ -11,7 +11,8 @@ const statements = executable.split(";").map(s=>s.trim()).filter(Boolean);
 assert.equal(statements.length,4,"Expected exactly four read-only catalog checks");
 for (const stmt of statements) {
   assert.match(stmt,/^(?:with\b[\s\S]*?\bselect\b|select\b)/i,"Statement must be a SELECT/CTE");
-  assert.doesNotMatch(stmt,/\b(?:insert|update|delete|drop|alter|create|truncate|grant|revoke|execute|call|copy|do|vacuum)\b/i,"No data or privilege mutations");
+  const tokens = stmt.replace(/'(?:''|[^'])*'/g, "''");
+  assert.doesNotMatch(tokens,/\b(?:insert|update|delete|drop|alter|create|truncate|grant|revoke|execute|call|copy|do|vacuum)\b/i,"No data or privilege mutations");
   assert.doesNotMatch(stmt,/\bfor\s+update\b/i);
 }
 for (const name of [
