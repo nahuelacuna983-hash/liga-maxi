@@ -8049,7 +8049,13 @@ async function cargarDatosAsociacionActual() {
     for (const kind of ['partidos','match_schedules','playoff_matches']) {
       const { data, error } = await supabaseClient.rpc('apdb_list_sports_admin',{p_kind:kind,p_category:cat.id});
       if (!vigente()) return;
-      if (error) { setStatus(status,error.message,'error'); return; }
+      if (error) {
+        // A sports-read failure must not prevent institutional document review
+        // or player eligibility from loading for the selected category.
+        console.warn("No se pudieron cargar datos deportivos:", kind, error.message);
+        setStatus(status, "Algunos datos deportivos no estan disponibles: " + error.message, "warn");
+        continue;
+      }
       if (kind==='partidos') estado.partidosPorCategoria[categoria]=data || [];
       if (kind==='playoff_matches') estado.playoffsPorCategoria[categoria]=data || [];
       if (kind==='match_schedules') estado.programacionPorCategoriaId[cat.id]=data || [];
