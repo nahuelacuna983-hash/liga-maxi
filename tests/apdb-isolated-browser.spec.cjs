@@ -47,7 +47,7 @@ async function savePendingPlayoffRows(page, phase) {
     expect(visitor).not.toMatch(/Ganador|Peor|Mejor/);
     await target.locator(".playoff-puntos-local").fill("80");
     await target.locator(".playoff-puntos-visitante").fill("70");
-    const response = page.waitForResponse((item) => item.url().includes("/rest/v1/rpc/apdb_upsert_playoff_match") && item.request().method() === "POST");
+    const response = page.waitForResponse((item) => item.url().includes("/rest/v1/rpc/apdb_set_playoff_result") && item.request().method() === "POST");
     await target.locator(".playoff-save-btn").click();
     expect((await response).status()).toBe(200);
   }
@@ -94,7 +94,7 @@ async function completeVisualPlayoff(page, format, categoryName, credentials) {
   await expect(championStatus).toContainText("Campeon:", { timeout: 20000 });
   const champion = (await championStatus.innerText()).match(/Campe[oó]n:\s*(.+)/i)?.[1]?.trim();
   expect(champion).toBeTruthy();
-  await expect(page.locator("#asociacion-status")).toContainText("Resultado de playoff guardado", { timeout: 20000 });
+  await expect(page.locator("#asociacion-status")).toContainText("Resultado guardado", { timeout: 20000 });
   await page.reload({ waitUntil: "domcontentloaded", timeout: 20000 });
   await loginAssociation(page, credentials);
   await page.locator("#asociacion-categoria").selectOption({ label: categoryName });
