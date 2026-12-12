@@ -47,7 +47,7 @@ async function savePendingPlayoffRows(page, phase) {
     expect(visitor).not.toMatch(/Ganador|Peor|Mejor/);
     await target.locator(".playoff-puntos-local").fill("80");
     await target.locator(".playoff-puntos-visitante").fill("70");
-    const response = page.waitForResponse((item) => item.url().includes("/rest/v1/rpc/apdb_set_playoff_result") && item.request().method() === "POST");
+    const response = page.waitForResponse((item) => item.url().includes("/rest/v1/rpc/apdb_upsert_playoff_match") && item.request().method() === "POST");
     await target.locator(".playoff-save-btn").click();
     expect((await response).status()).toBe(200);
   }
@@ -132,6 +132,8 @@ test("index_online usa Supabase aislado y conserva la sesión autorizada", async
   console.log(`APDB_BROWSER_AUTH_STATUS ${authStatus}`);
   expect(authStatus).toContain("Ingreso correcto");
   await expect(page.locator("#auth-session-bar")).toContainText("Rol:");
+  const originalTournamentId = await page.evaluate(() => estado.torneoActivo?.id);
+  expect(originalTournamentId).toMatch(/^[0-9a-f-]{36}$/i);
   await page.locator("#tab-asociacion").click();
   await page.locator('.assoc-nav-btn[data-asociacion-panel="torneo"]').click();
   await page.locator("#admin-torneo-nombre").fill("Chromium Alta Administrativa");
@@ -158,6 +160,14 @@ test("index_online usa Supabase aislado y conserva la sesión autorizada", async
   expect((await revokeResponse).status()).toBe(200);
   await expect(page.locator("#admin-delegado-status")).toContainText("Alcance revocado correctamente.");
   console.log("APDB_BROWSER_ADMIN_ONBOARDING_ASSIGN_REVOKE_OK true");
+  // Onboarding switches the current tournament by design. Restore the
+  // pre-existing synthetic tournament before checking its sports fixture.
+  // Reconciliation uses actual authenticated permissions and persisted ID.
+  await page.evaluate(async (tournamentId) => {
+    const permisos = await cargarPermisosUsuarioActual();
+    await aplicarPermisosAutenticados(permisos, tournamentId);
+  }, originalTournamentId);
+  await expect.poll(() => page.evaluate(() => estado.torneoActivo?.id), {timeout:20000}).toBe(originalTournamentId);
   await page.locator("#tab-asociacion").click();
   await page.locator('.assoc-nav-btn[data-asociacion-panel="operacion"]').click();
   console.log(`APDB_BROWSER_ASSOCIATION_OPTIONS ${JSON.stringify(await page.locator("#asociacion-categoria option").allTextContents())}`);
