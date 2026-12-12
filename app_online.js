@@ -1187,12 +1187,11 @@ async function cargarJugadoresCategoria(categoriaId, force = false) {
     return estado.jugadoresPorCategoriaId[categoriaId];
   }
 
-  estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
-  if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-    const directos = await cargarJugadoresDirectosCategoria(categoriaId);
-    if (!contextoPrivadoVigente(contexto)) return [];
-    estado.jugadoresPorCategoriaId[categoriaId] = directos;
-  }
+  // A roster must include authorized players without any uploaded document.
+  // Document rows are never a complete source of players.
+  const plantel = await cargarJugadoresDirectosCategoria(categoriaId);
+  if (!contextoPrivadoVigente(contexto)) return [];
+  estado.jugadoresPorCategoriaId[categoriaId] = plantel;
   return estado.jugadoresPorCategoriaId[categoriaId];
 }
 
@@ -1259,12 +1258,9 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
 
   estado.documentosJugadoresPorCategoriaId[categoriaId] = data || [];
   if (!estado.jugadoresPorCategoriaId[categoriaId]?.length) {
-    estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
-    if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-      const directos = await cargarJugadoresDirectosCategoria(categoriaId);
-      if (!contextoPrivadoVigente(contexto)) return [];
-      estado.jugadoresPorCategoriaId[categoriaId] = directos;
-    }
+    const plantel = await cargarJugadoresDirectosCategoria(categoriaId);
+    if (!contextoPrivadoVigente(contexto)) return [];
+    estado.jugadoresPorCategoriaId[categoriaId] = plantel;
   }
   return estado.documentosJugadoresPorCategoriaId[categoriaId];
 }
