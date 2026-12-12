@@ -146,7 +146,7 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   const contextoDescubrimiento = capturarContextoPrivado();
   // Institutional discovery must never select another organizer's newest tournament.
   let organizacionId = null;
-  if (window.APDB_STAGING === true && !(estado.authUser?.id && torneoPreferido)) {
+  if (window.APDB_STAGING === true && !(estado.authUser?.id && (torneoPreferido || window.APDB_TOURNAMENT_ID))) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
       .select("id").eq("slug", APP_CONFIG.organizacionActiva.slug).maybeSingle();
     if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
@@ -236,6 +236,18 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     return null;
   }
   if (torneo?.id) {
+    // Staging organization identity must come from the scoped persisted tournament,
+    // not from the product slug ("apdb") or a browser-supplied organization id.
+    if (window.APDB_STAGING === true) {
+      const organizacionPersistida = torneo.organizacion_id;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizacionPersistida || "")) {
+        throw new Error("El torneo institucional no tiene organizacion UUID valida.");
+      }
+      if (APP_CONFIG.organizacionActiva.id && APP_CONFIG.organizacionActiva.id !== organizacionPersistida) {
+        throw new Error("El torneo institucional pertenece a otra organizacion.");
+      }
+      APP_CONFIG.organizacionActiva.id = organizacionPersistida;
+    }
     const torneoAnterior = TORNEO_ID;
     TORNEO_ID = torneo.id;
     estado.torneoActivo = torneo;
