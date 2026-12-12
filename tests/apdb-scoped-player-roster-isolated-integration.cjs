@@ -52,7 +52,7 @@ async function account(label){
     for(const [id,team,name] of [[players[0],teamA,"Jugador sin documentos A"],[players[1],teamB,"Jugador sin documentos B"]]){
       await db.query(
         "insert into public.team_players(id,organizacion_id,torneo_id,categoria_id,equipo_id,equipo_nombre,nombre) values($1,$2,$3,$4,$5,$6,$7)",
-        [id,orgA,tournament,category,team,name]
+        [id,orgA,tournament,category,team,team===teamA?"Equipo sintético A":"Equipo sintético A visitante",name]
       );
     }
     const roster=token=>call("/rest/v1/rpc/apdb_list_team_players_for_documents",{
