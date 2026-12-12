@@ -6532,7 +6532,12 @@ async function guardarResultadoPlayoffAsociacion(event) {
     return;
   }
   const { error } = usaRpcResultadosSeguros()
-    ? await supabaseClient.rpc("apdb_set_playoff_result", { p_match_id: existente.id, p_home_score: puntosLocal, p_away_score: puntosVisitante })
+    ? APDB_LOCAL_ISOLATED
+      // The disposable test schema predates apdb_set_playoff_result.
+      // Its existing upsert RPC still checks the authenticated Association
+      // and category, and forbids changing a previously recorded score.
+      ? await supabaseClient.rpc("apdb_upsert_playoff_match", { p_payload: payload })
+      : await supabaseClient.rpc("apdb_set_playoff_result", { p_match_id: existente.id, p_home_score: puntosLocal, p_away_score: puntosVisitante })
     : await supabaseClient
       .from("playoff_matches")
       .upsert(payload, { onConflict: "categoria_id,fase,llave,partido_numero" });
