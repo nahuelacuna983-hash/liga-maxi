@@ -23,7 +23,9 @@ const APP_CONFIG = {
   },
   organizacionActiva: {
     id: null,
-    slug: "apdb",
+    // Staging uses a dedicated organization; never resolve it through the production slug.
+    // An institutional package may explicitly supply another slug for a future organizer.
+    slug: window.APDB_STAGING === true ? (window.APDB_ORGANIZATION_SLUG || "apdb-staging-sintetica") : "apdb",
     nombre: "APdB",
     torneoLabel: window.APDB_STAGING === true ? "Temporada 2027" : "Liga Maxi",
   }
