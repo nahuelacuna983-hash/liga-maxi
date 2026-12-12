@@ -145,6 +145,11 @@ test("index_online usa Supabase aislado y conserva la sesión autorizada", async
   expect((await onboardingResponse).status()).toBe(200);
   await expect(page.locator("#admin-alta-status")).toContainText("Alta administrativa guardada.");
   await expect(page.locator("#admin-alta-resumen")).toContainText("Persistido:");
+  // Tournament creation must not revoke the session's original authorized scope.
+  await expect.poll(() => page.evaluate(() => estado.torneoActivo?.id), {timeout:20000}).toBe(originalTournamentId);
+  await expect(page.locator("#admin-delegado-categoria")).toBeVisible();
+  await expect(page.locator("#admin-delegado-categoria")).toBeEnabled();
+  await expect(page.locator("#admin-delegado-categoria option")).not.toHaveCount(0);
   await page.locator("#admin-delegado-categoria").selectOption({ index: 0 });
   await expect(page.locator("#admin-delegado-equipo option")).not.toHaveCount(0, { timeout: 20000 });
   await page.locator("#admin-delegado-auth-id").fill(credentialsData.delegate.authUserId);
@@ -160,14 +165,6 @@ test("index_online usa Supabase aislado y conserva la sesión autorizada", async
   expect((await revokeResponse).status()).toBe(200);
   await expect(page.locator("#admin-delegado-status")).toContainText("Alcance revocado correctamente.");
   console.log("APDB_BROWSER_ADMIN_ONBOARDING_ASSIGN_REVOKE_OK true");
-  // Onboarding switches the current tournament by design. Restore the
-  // pre-existing synthetic tournament before checking its sports fixture.
-  // Reconciliation uses actual authenticated permissions and persisted ID.
-  await page.evaluate(async (tournamentId) => {
-    const permisos = await cargarPermisosUsuarioActual();
-    await aplicarPermisosAutenticados(permisos, tournamentId);
-  }, originalTournamentId);
-  await expect.poll(() => page.evaluate(() => estado.torneoActivo?.id), {timeout:20000}).toBe(originalTournamentId);
   await page.locator("#tab-asociacion").click();
   await page.locator('.assoc-nav-btn[data-asociacion-panel="operacion"]').click();
   console.log(`APDB_BROWSER_ASSOCIATION_OPTIONS ${JSON.stringify(await page.locator("#asociacion-categoria option").allTextContents())}`);
