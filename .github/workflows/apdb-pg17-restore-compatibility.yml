@@ -5,6 +5,7 @@ on:
       - codex/apdb-2027-supabase-restore-preflight
       - codex/apdb-2027-restore-close
       - codex/apdb-2027-restore-windows-integration
+      - codex/apdb-2027-delivery-candidate-20261211
     paths:
       - '.github/workflows/apdb-pg17-restore-compatibility.yml'
       - 'tests/security/apdb_supabase_restore_environment_readonly.sql'

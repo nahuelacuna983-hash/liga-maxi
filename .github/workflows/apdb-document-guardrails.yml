@@ -41,6 +41,8 @@ jobs:
           node tests/apdb-2027-player-document-expiry-contract.cjs
           node tests/app-online-administrative-onboarding-contract.cjs
           node tests/apdb-document-rpc-contract.cjs
+          node tests/apdb-scoped-player-roster-contract.cjs
+          node tests/apdb-staging-preinstall-readonly-contract.cjs
           node tests/apdb-packs-ab-contract.cjs
 
   eligibility-auth-http:
@@ -69,6 +71,8 @@ jobs:
           echo "DATABASE_URL=$DB_URL" >> "$GITHUB_ENV"
       - name: Apply migrations to disposable instance
         run: supabase db reset --local
+      - name: Verify scoped player roster with local JWT identities
+        run: node tests/apdb-scoped-player-roster-isolated-integration.cjs
       - name: Verify eligibility RPC with authenticated synthetic identities
         run: node tests/apdb-player-eligibility-isolated-integration.cjs
       - name: Verify private Storage against real scoped JWT identities

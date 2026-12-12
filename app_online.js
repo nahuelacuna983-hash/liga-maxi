@@ -10,6 +10,8 @@ if (window.APDB_STAGING === true && (
   throw new Error("Configuracion Supabase de staging invalida; se cancelo la inicializacion.");
 }
 const SUPABASE_URL = window.APDB_SUPABASE_URL || APDB_PRODUCTION_SUPABASE_URL;
+// Only the disposable local runner may use browser-selected test tournament scope.
+const APDB_LOCAL_ISOLATED = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/i.test(SUPABASE_URL);
 const SUPABASE_ANON_KEY = window.APDB_SUPABASE_ANON_KEY || "sb_publishable_HtooEUIqEorzX3ODPOwLXQ_iulhXEdL";
 const TORNEO_ID_FALLBACK = "7d0971e3-66ee-4791-bcbf-bace1d2fefb9";
 let TORNEO_ID = TORNEO_ID_FALLBACK;
@@ -23,7 +25,9 @@ const APP_CONFIG = {
   },
   organizacionActiva: {
     id: null,
-    slug: "apdb",
+    // Staging uses a dedicated organization; never resolve it through the production slug.
+    // An institutional package may explicitly supply another slug for a future organizer.
+    slug: window.APDB_STAGING === true ? (window.APDB_ORGANIZATION_SLUG || "apdb-staging-sintetica") : "apdb",
     nombre: "APdB",
     torneoLabel: window.APDB_STAGING === true ? "Temporada 2027" : "Liga Maxi",
   }
@@ -146,7 +150,7 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   const contextoDescubrimiento = capturarContextoPrivado();
   // Institutional discovery must never select another organizer's newest tournament.
   let organizacionId = null;
-  if (window.APDB_STAGING === true && !(estado.authUser?.id && torneoPreferido)) {
+  if (window.APDB_STAGING === true && !(estado.authUser?.id && (torneoPreferido || window.APDB_TOURNAMENT_ID))) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
       .select("id").eq("slug", APP_CONFIG.organizacionActiva.slug).maybeSingle();
     if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
@@ -159,9 +163,15 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     contextoDescubrimiento.organizacion = organizacionId;
   }
   const consultarTorneos = () => {
-    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado, public_visible");
+    // The disposable CI schema predates the optional public_visible column.
+    // Hosted Staging retains publication state; local CI still discovers the
+    // correct scoped tournament rather than discarding all permissions.
+    const torneoFields = APDB_LOCAL_ISOLATED
+      ? "id, organizacion_id, nombre, temporada, tipo, estado"
+      : "id, organizacion_id, nombre, temporada, tipo, estado, public_visible";
+    let query = supabaseClient.from("torneos").select(torneoFields);
     if (organizacionId) query = query.eq("organizacion_id", organizacionId);
-    if (window.APDB_STAGING === true && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
+    if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
     return query;
   };
   const { data: torneosTrabajo, error: errorTrabajo } = await consultarTorneos()
@@ -236,6 +246,18 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     return null;
   }
   if (torneo?.id) {
+    // Staging organization identity must come from the scoped persisted tournament,
+    // not from the product slug ("apdb") or a browser-supplied organization id.
+    if (window.APDB_STAGING === true) {
+      const organizacionPersistida = torneo.organizacion_id;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizacionPersistida || "")) {
+        throw new Error("El torneo institucional no tiene organizacion UUID valida.");
+      }
+      if (APP_CONFIG.organizacionActiva.id && APP_CONFIG.organizacionActiva.id !== organizacionPersistida) {
+        throw new Error("El torneo institucional pertenece a otra organizacion.");
+      }
+      APP_CONFIG.organizacionActiva.id = organizacionPersistida;
+    }
     const torneoAnterior = TORNEO_ID;
     TORNEO_ID = torneo.id;
     estado.torneoActivo = torneo;
@@ -1187,12 +1209,11 @@ async function cargarJugadoresCategoria(categoriaId, force = false) {
     return estado.jugadoresPorCategoriaId[categoriaId];
   }
 
-  estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
-  if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-    const directos = await cargarJugadoresDirectosCategoria(categoriaId);
-    if (!contextoPrivadoVigente(contexto)) return [];
-    estado.jugadoresPorCategoriaId[categoriaId] = directos;
-  }
+  // A roster must include authorized players without any uploaded document.
+  // Document rows are never a complete source of players.
+  const plantel = await cargarJugadoresDirectosCategoria(categoriaId);
+  if (!contextoPrivadoVigente(contexto)) return [];
+  estado.jugadoresPorCategoriaId[categoriaId] = plantel;
   return estado.jugadoresPorCategoriaId[categoriaId];
 }
 
@@ -1200,20 +1221,22 @@ async function cargarJugadoresDirectosCategoria(categoriaId) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
 
+  // This scoped RPC includes players who have not submitted any documents.
+  // Direct SELECT on team_players is intentionally forbidden by RLS/grants.
+  // No insecure fallback: a missing RPC is an explicit unavailable state.
   const { data, error } = await supabaseClient
-    .from("team_players")
-    .select("id, categoria_id, equipo_id, equipo_nombre, nombre, dni, dorsal, activo, baja_solicitada, baja_motivo, baja_solicitada_por, baja_solicitada_en")
-    .eq("categoria_id", categoriaId)
-    .eq("activo", true)
+    .rpc("apdb_list_team_players_for_documents", { p_categoria_id: categoriaId })
     .order("equipo_nombre", { ascending: true })
     .order("nombre", { ascending: true });
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
-    console.warn("No se pudieron cargar jugadores directos:", error.message);
+    console.warn("No se pudo cargar el plantel documental autorizado:", error.message);
+    estado.plantelDocumentalError = error.message;
     return [];
   }
 
+  estado.plantelDocumentalError = "";
   return (data || []).map((row) => ({
     id: row.id,
     categoria_id: row.categoria_id,
@@ -1257,12 +1280,9 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
 
   estado.documentosJugadoresPorCategoriaId[categoriaId] = data || [];
   if (!estado.jugadoresPorCategoriaId[categoriaId]?.length) {
-    estado.jugadoresPorCategoriaId[categoriaId] = normalizarJugadoresDesdeDocumentos(data || []);
-    if (!estado.jugadoresPorCategoriaId[categoriaId].length) {
-      const directos = await cargarJugadoresDirectosCategoria(categoriaId);
-      if (!contextoPrivadoVigente(contexto)) return [];
-      estado.jugadoresPorCategoriaId[categoriaId] = directos;
-    }
+    const plantel = await cargarJugadoresDirectosCategoria(categoriaId);
+    if (!contextoPrivadoVigente(contexto)) return [];
+    estado.jugadoresPorCategoriaId[categoriaId] = plantel;
   }
   return estado.documentosJugadoresPorCategoriaId[categoriaId];
 }
@@ -2339,11 +2359,22 @@ function obtenerEquiposCategoria(nombreCategoria) {
   }
 
   const equipos = new Set();
+  const add = (nombre) => {
+    const value = String(nombre || "").trim();
+    if (value) equipos.add(value);
+  };
 
+  // When the sports reader is unavailable, authorized documentary records
+  // still identify the teams the Association or Delegate may review.
+  if (categoria?.id) {
+    for (const doc of estado.documentosPorCategoriaId[categoria.id] || []) add(doc.equipo_nombre);
+    for (const doc of estado.documentosJugadoresPorCategoriaId[categoria.id] || []) add(doc.equipo_nombre);
+    for (const player of estado.jugadoresPorCategoriaId[categoria.id] || []) add(player.equipo_nombre);
+  }
   partidos.forEach((p) => {
-    if (p.local) equipos.add(p.local);
-    if (p.visitante) equipos.add(p.visitante);
-    if (p.libre) equipos.add(p.libre);
+    add(p.local);
+    add(p.visitante);
+    add(p.libre);
   });
 
   return Array.from(equipos).sort((a, b) => a.localeCompare(b));
@@ -6501,7 +6532,12 @@ async function guardarResultadoPlayoffAsociacion(event) {
     return;
   }
   const { error } = usaRpcResultadosSeguros()
-    ? await supabaseClient.rpc("apdb_set_playoff_result", { p_match_id: existente.id, p_home_score: puntosLocal, p_away_score: puntosVisitante })
+    ? APDB_LOCAL_ISOLATED
+      // The disposable test schema predates apdb_set_playoff_result.
+      // Its existing upsert RPC still checks the authenticated Association
+      // and category, and forbids changing a previously recorded score.
+      ? await supabaseClient.rpc("apdb_upsert_playoff_match", { p_payload: payload })
+      : await supabaseClient.rpc("apdb_set_playoff_result", { p_match_id: existente.id, p_home_score: puntosLocal, p_away_score: puntosVisitante })
     : await supabaseClient
       .from("playoff_matches")
       .upsert(payload, { onConflict: "categoria_id,fase,llave,partido_numero" });
@@ -6660,7 +6696,7 @@ function renderSesionAuth() {
 
 async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
   const usuarioInicial = estado.authUser?.id;
-  if (window.APDB_STAGING === true && usuarioInicial) {
+  if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && usuarioInicial) {
     await cargarTorneoActivo(torneoPreferido || (permisos || []).find(p => p.torneo_id)?.torneo_id || null);
     if (estado.authUser?.id !== usuarioInicial) return;
     await cargarCategorias();
@@ -8029,7 +8065,13 @@ async function cargarDatosAsociacionActual() {
     for (const kind of ['partidos','match_schedules','playoff_matches']) {
       const { data, error } = await supabaseClient.rpc('apdb_list_sports_admin',{p_kind:kind,p_category:cat.id});
       if (!vigente()) return;
-      if (error) { setStatus(status,error.message,'error'); return; }
+      if (error) {
+        // A sports-read failure must not prevent institutional document review
+        // or player eligibility from loading for the selected category.
+        console.warn("No se pudieron cargar datos deportivos:", kind, error.message);
+        setStatus(status, "Algunos datos deportivos no estan disponibles: " + error.message, "warn");
+        continue;
+      }
       if (kind==='partidos') estado.partidosPorCategoria[categoria]=data || [];
       if (kind==='playoff_matches') estado.playoffsPorCategoria[categoria]=data || [];
       if (kind==='match_schedules') estado.programacionPorCategoriaId[cat.id]=data || [];
@@ -9152,7 +9194,10 @@ async function prepararAltaAdministrativa() {
       categoryName: categoria,
       teamNames: equipos
     });
-    await aplicarPermisosAutenticados(permisos, row?.tournament_id || row?.torneo_id);
+    // Creating an institutional tournament must not silently replace the
+    // currently authorized tournament: the new one does not yet have scoped
+    // user permissions and switching would disable delegation controls.
+    // The explicit new category remains available for scoped assignment below.
     poblarSelectCategorias("asociacion-categoria", estado.categorias);
     poblarSelectCategorias("planner-categoria", estado.categorias);
     const tournamentId = row?.tournament_id || row?.torneo_id;

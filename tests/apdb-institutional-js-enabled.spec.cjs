@@ -9,7 +9,7 @@ const base="/apdb-2027-prueba/";
 const allowed=new Set(["index.html","index_online.html","app_online.js","apdb-administrative-adapter.js","manifest.json","sw.js","release-integrity.json","icon-192.png","icon-512.png"]);
 const jsStub=`
 (function(){
-const torneo={id:"test-tournament",organizacion_id:"org-a",nombre:"Torneo sintético",temporada:"2027",estado:"en_juego",tipo:"clausura"};
+const torneo={id:"test-tournament",organizacion_id:"a7000000-0000-4000-8000-000000000001",nombre:"Torneo sintético",temporada:"2027",estado:"en_juego",tipo:"clausura"};
 const categoria={id:"test-category",nombre:"Maxi +35 A",torneo_id:torneo.id,estado:"activo",formato:"liga",playoffs:4,clasificados:4,series_playoff:{}};
 const partido={id:"test-match",categoria_id:categoria.id,jornada:1,local:"Equipo A",visitante:"Equipo B",puntos_local:65,puntos_visitante:59,estado:"finalizado",fecha:"2027-03-10"};
 function query(table){
@@ -17,7 +17,7 @@ function query(table){
   const obj={
     select(){return obj},eq(k,v){filter[k]=v;return obj},in(k,v){filter[k]=v;return obj},order(){return obj},limit(){return obj},
     neq(){return obj},gte(){return obj},lte(){return obj},is(){return obj},not(){return obj},range(){return obj},
-    maybeSingle(){return Promise.resolve({data:table==="torneos"?torneo:table==="organizaciones"?{id:"org-a"}:null,error:null,count:1})},
+    maybeSingle(){return Promise.resolve({data:table==="torneos"?torneo:table==="organizaciones"?{id:"a7000000-0000-4000-8000-000000000001"}:null,error:null,count:1})},
     single(){return Promise.resolve({data:null,error:null,count:0})},
     insert(){return Promise.resolve({data:null,error:null})},update(){return obj},upsert(){return obj},delete(){return obj},
     then(resolve,reject){
