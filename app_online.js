@@ -1109,14 +1109,11 @@ function contextoPrivadoVigente(contexto) {
 
 async function cargarRequisitosDocumentales() {
   const contexto = capturarContextoPrivado();
-  let consulta = supabaseClient
-    .from("document_requirements")
-    .select("id, nombre, organizacion_id, torneo_id, categoria_id, obligatorio, requiere_vencimiento, activo, scope, allows_multiple_files")
-    .or(`torneo_id.eq.${TORNEO_ID},torneo_id.is.null`)
-    .eq("activo", true)
-    .order("nombre", { ascending: true });
-  if (window.APDB_STAGING === true) consulta = consulta.eq("organizacion_id", APP_CONFIG.organizacionActiva.id);
-  const { data, error } = await consulta;
+  // Do not grant broad SELECT on document_requirements to resolve a 403.
+  // This scoped RPC must be installed only after the reviewed Staging migration.
+  const { data, error } = await supabaseClient.rpc("apdb_list_document_requirements_scoped", {
+    p_torneo_id: TORNEO_ID
+  });
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
