@@ -15,4 +15,10 @@ assert.match(js, /ApdbAdministrativeAdapter\.revokeDelegateScope/);
 assert.match(js, /estado\.asociacionDesbloqueada/);
 assert.doesNotMatch(js, /\.from\("(torneos|categorias|equipos)"\)\.insert/);
 assert.match(build, /apdb-administrative-adapter\.js/);
+const onboarding = js.slice(js.indexOf("async function prepararAltaAdministrativa("), js.indexOf("async function poblarEquiposAltaAdministrativa("));
+assert.ok(onboarding.length > 0, "Debe existir alta administrativa");
+assert.doesNotMatch(onboarding, /aplicarPermisosAutenticados\(/,
+  "Crear torneo no debe cambiar sin permiso el torneo autorizado actual");
+assert.match(onboarding, /poblarCategoriasAdminDelegado\(estado\.categorias, estado\.adminAlta\)/,
+  "Se debe conservar la asignación de delegados para la categoría nueva");
 console.log("APDB_APP_ADMINISTRATIVE_ONBOARDING_CONTRACT_OK");
