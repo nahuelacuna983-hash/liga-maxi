@@ -49,6 +49,33 @@ BEGIN
       tp.organizacion_id,
       tp.categoria_id,
       tp.equipo_id
+    )
+    -- Hosted Staging's historical access predicate accepts Association by
+    -- organization alone. Enforce explicit documentary review here even when
+    -- that older predicate is installed; never widen delegate team access.
+    AND EXISTS (
+      SELECT 1
+      FROM public.app_users AS au
+      WHERE au.auth_user_id = auth.uid()
+        AND au.organizacion_id = tp.organizacion_id
+        AND au.active
+        AND (
+          au.role = 'delegado'
+          OR (
+            au.role IN ('asociacion', 'admin_general')
+            AND EXISTS (
+              SELECT 1
+              FROM public.app_user_permissions AS perm
+              WHERE perm.user_id = au.id
+                AND perm.organizacion_id = tp.organizacion_id
+                AND perm.can_view
+                AND perm.can_review_documents
+                AND perm.equipo_id IS NULL
+                AND (perm.torneo_id IS NULL OR perm.torneo_id = tp.torneo_id)
+                AND (perm.categoria_id IS NULL OR perm.categoria_id = tp.categoria_id)
+            )
+          )
+        )
     );
 END;
 $fn$;
