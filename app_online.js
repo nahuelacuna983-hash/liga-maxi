@@ -10,6 +10,8 @@ if (window.APDB_STAGING === true && (
   throw new Error("Configuracion Supabase de staging invalida; se cancelo la inicializacion.");
 }
 const SUPABASE_URL = window.APDB_SUPABASE_URL || APDB_PRODUCTION_SUPABASE_URL;
+// Only the disposable local runner may use browser-selected test tournament scope.
+const APDB_LOCAL_ISOLATED = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/?$/i.test(SUPABASE_URL);
 const SUPABASE_ANON_KEY = window.APDB_SUPABASE_ANON_KEY || "sb_publishable_HtooEUIqEorzX3ODPOwLXQ_iulhXEdL";
 const TORNEO_ID_FALLBACK = "7d0971e3-66ee-4791-bcbf-bace1d2fefb9";
 let TORNEO_ID = TORNEO_ID_FALLBACK;
@@ -23,7 +25,9 @@ const APP_CONFIG = {
   },
   organizacionActiva: {
     id: null,
-    slug: "apdb",
+    // Staging uses a dedicated organization; never resolve it through the production slug.
+    // An institutional package may explicitly supply another slug for a future organizer.
+    slug: window.APDB_STAGING === true ? (window.APDB_ORGANIZATION_SLUG || "apdb-staging-sintetica") : "apdb",
     nombre: "APdB",
     torneoLabel: window.APDB_STAGING === true ? "Temporada 2027" : "Liga Maxi",
   }
@@ -146,7 +150,7 @@ async function cargarTorneoActivo(torneoPreferido = null) {
   const contextoDescubrimiento = capturarContextoPrivado();
   // Institutional discovery must never select another organizer's newest tournament.
   let organizacionId = null;
-  if (window.APDB_STAGING === true && !(estado.authUser?.id && torneoPreferido)) {
+  if (window.APDB_STAGING === true && !(estado.authUser?.id && (torneoPreferido || window.APDB_TOURNAMENT_ID))) {
     const { data: organizacion, error } = await supabaseClient.from("organizaciones")
       .select("id").eq("slug", APP_CONFIG.organizacionActiva.slug).maybeSingle();
     if (!contextoPrivadoVigente(contextoDescubrimiento)) return null;
@@ -159,9 +163,15 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     contextoDescubrimiento.organizacion = organizacionId;
   }
   const consultarTorneos = () => {
-    let query = supabaseClient.from("torneos").select("id, organizacion_id, nombre, temporada, tipo, estado, public_visible");
+    // The disposable CI schema predates the optional public_visible column.
+    // Hosted Staging retains publication state; local CI still discovers the
+    // correct scoped tournament rather than discarding all permissions.
+    const torneoFields = APDB_LOCAL_ISOLATED
+      ? "id, organizacion_id, nombre, temporada, tipo, estado"
+      : "id, organizacion_id, nombre, temporada, tipo, estado, public_visible";
+    let query = supabaseClient.from("torneos").select(torneoFields);
     if (organizacionId) query = query.eq("organizacion_id", organizacionId);
-    if (window.APDB_STAGING === true && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
+    if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && (window.APDB_TOURNAMENT_ID || torneoPreferido)) query = query.eq("id", window.APDB_TOURNAMENT_ID || torneoPreferido);
     return query;
   };
   const { data: torneosTrabajo, error: errorTrabajo } = await consultarTorneos()
@@ -236,6 +246,18 @@ async function cargarTorneoActivo(torneoPreferido = null) {
     return null;
   }
   if (torneo?.id) {
+    // Staging organization identity must come from the scoped persisted tournament,
+    // not from the product slug ("apdb") or a browser-supplied organization id.
+    if (window.APDB_STAGING === true) {
+      const organizacionPersistida = torneo.organizacion_id;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizacionPersistida || "")) {
+        throw new Error("El torneo institucional no tiene organizacion UUID valida.");
+      }
+      if (APP_CONFIG.organizacionActiva.id && APP_CONFIG.organizacionActiva.id !== organizacionPersistida) {
+        throw new Error("El torneo institucional pertenece a otra organizacion.");
+      }
+      APP_CONFIG.organizacionActiva.id = organizacionPersistida;
+    }
     const torneoAnterior = TORNEO_ID;
     TORNEO_ID = torneo.id;
     estado.torneoActivo = torneo;
@@ -6660,7 +6682,7 @@ function renderSesionAuth() {
 
 async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
   const usuarioInicial = estado.authUser?.id;
-  if (window.APDB_STAGING === true && usuarioInicial) {
+  if ((window.APDB_STAGING === true || APDB_LOCAL_ISOLATED) && usuarioInicial) {
     await cargarTorneoActivo(torneoPreferido || (permisos || []).find(p => p.torneo_id)?.torneo_id || null);
     if (estado.authUser?.id !== usuarioInicial) return;
     await cargarCategorias();
