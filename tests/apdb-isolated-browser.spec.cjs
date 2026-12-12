@@ -172,19 +172,18 @@ test("index_online usa Supabase aislado y conserva la sesión autorizada", async
   await expect(page.locator("#asociacion-categoria option")).not.toHaveCount(0, { timeout: 20000 });
   await page.locator("#asociacion-categoria").selectOption({ label: "Categoría sintética A" });
   await page.locator('.assoc-nav-btn[data-asociacion-panel="programacion"]').click();
-  await expect.poll(() => page.locator(".programacion-row").count(), {
-    timeout: 20000,
-    message: "La programación no se reconstruyó para la categoría seleccionada"
-  }).toBeGreaterThan(0);
-  console.log(`APDB_BROWSER_SCHEDULE_ROWS ${JSON.stringify(await page.locator(".programacion-row").evaluateAll((rows) => rows.map((row) => row.dataset.partidoId)))}`);
-  const matchId = await page.locator(".programacion-row").first().getAttribute("data-partido-id");
-  console.log(`APDB_BROWSER_MATCH_ID ${matchId}`);
-  expect(matchId).toMatch(/^[0-9a-f-]{36}$/i);
+  // Category refresh first renders an optimistic cached fixture and then
+  // replaces it with the scoped sports-admin RPC response. Target a known,
+  // persisted synthetic fixture ID, not a transient row from the first paint.
+  const matchId = "50000000-0000-0000-0000-000000000001";
   const scheduleRow = page.locator(`.programacion-row[data-partido-id="${matchId}"]`);
+  await expect(scheduleRow).toHaveCount(1, { timeout: 20000 });
   await expect.poll(() => page.locator(".programacion-row").evaluateAll((rows) => rows.map((row) => row.dataset.partidoId).filter(Boolean)), {
     timeout: 20000,
-    message: `La programación no conservó el partido seleccionado ${matchId}`
+    message: "La programación debe recuperar el fixture autorizado en vez del cache temporal"
   }).toContain(matchId);
+  console.log(`APDB_BROWSER_SCHEDULE_ROWS ${JSON.stringify(await page.locator(".programacion-row").evaluateAll((rows) => rows.map((row) => row.dataset.partidoId)))}`);
+  console.log(`APDB_BROWSER_MATCH_ID ${matchId}`);
   await expect(scheduleRow).toHaveCount(1, { timeout: 5000 });
   await scheduleRow.locator(".programacion-fecha").fill("2027-08-21");
   await scheduleRow.locator(".programacion-hora").fill("21:30");
