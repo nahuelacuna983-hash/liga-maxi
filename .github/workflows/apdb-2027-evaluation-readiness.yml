@@ -113,6 +113,8 @@ jobs:
           node tests/apdb-scoped-document-requirements-isolated-integration.cjs
           node tests/apdb-player-eligibility-isolated-integration.cjs
           node tests/apdb-2027-private-storage-isolated.cjs
+      - name: Rehearse transactional eligibility rollback (disposable only)
+        run: node tests/apdb-eligibility-transactional-rollback-rehearsal.cjs
       - name: Prepare isolated browser scenario
         run: node tests/apdb-eligibility-browser-setup.cjs
       - name: Install browser
