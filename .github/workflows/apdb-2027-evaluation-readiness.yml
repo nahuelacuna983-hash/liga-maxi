@@ -1,0 +1,75 @@
+name: APdB 2027 evaluation readiness (offline, no deployment)
+
+on:
+  push:
+    branches:
+      - codex/apdb-2027-evaluation-automation-20261213
+  pull_request:
+    paths:
+      - 'index_online.html'
+      - 'app_online.js'
+      - 'tools/build-apdb-staging.cjs'
+      - 'tools/prepare-apdb-cpanel.ps1'
+      - 'tests/apdb-*.cjs'
+      - '.github/workflows/apdb-2027-evaluation-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apdb-2027-evaluation-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluation-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify actual 2027 frontend and build syntax
+        run: |
+          test -s index_online.html
+          test -s app_online.js
+          node --check app_online.js
+          node --check tools/build-apdb-staging.cjs
+      - name: Existing offline security, packaging and staging contracts
+        run: |
+          set -euo pipefail
+          node tests/apdb-staging-build.cjs
+          node tests/apdb-cpanel-preparation.cjs
+          node tests/apdb-hosted-pilot-gate.cjs
+          node tests/apdb-cpanel-auth-http-contract.cjs
+          node tests/apdb-package-http-smoke.cjs
+          node tests/apdb-delivery-readiness.cjs
+          node tests/apdb-staging-preinstall-readonly-contract.cjs
+          node tests/apdb-scoped-player-roster-contract.cjs
+          node tests/apdb-scoped-document-requirements-contract.cjs
+      - name: Generate traceable offline decision report
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evaluation-readiness
+          {
+            echo '# APdB 2027 - offline evaluation preflight'
+            echo
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Ref: ${GITHUB_REF}"
+            echo "Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo 'This job does not deploy, write to Supabase, create public URLs,'
+            echo 'test the hosted application, or authorize a pilot.'
+            echo 'A separately approved protected preview requires scoped JWT'
+            echo 'testing, a secure staging configuration and a deployment gate.'
+          } > evaluation-readiness/REPORT.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apdb-2027-evaluation-readiness-offline
+          path: evaluation-readiness/REPORT.md
+          retention-days: 14
