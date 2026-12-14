@@ -1,0 +1,135 @@
+name: APdB 2027 evaluation readiness (offline, no deployment)
+
+on:
+  push:
+    branches:
+      - codex/apdb-2027-evaluation-automation-20261213
+  pull_request:
+    paths:
+      - 'index_online.html'
+      - 'app_online.js'
+      - 'tools/build-apdb-staging.cjs'
+      - 'tools/prepare-apdb-cpanel.ps1'
+      - 'tests/apdb-*.cjs'
+      - '.github/workflows/apdb-2027-evaluation-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apdb-2027-evaluation-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluation-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Verify actual 2027 frontend and build syntax
+        run: |
+          test -s index_online.html
+          test -s app_online.js
+          node --check app_online.js
+          node --check tools/build-apdb-staging.cjs
+      - name: Existing offline security, packaging and staging contracts
+        run: |
+          set -euo pipefail
+          node tests/apdb-staging-build.cjs
+          node tests/apdb-cpanel-preparation.cjs
+          node tests/apdb-hosted-pilot-gate.cjs
+          node tests/apdb-cpanel-auth-http-contract.cjs
+          node tests/apdb-package-http-smoke.cjs
+          node tests/apdb-delivery-readiness.cjs
+          node tests/apdb-staging-preinstall-readonly-contract.cjs
+          node tests/apdb-scoped-player-roster-contract.cjs
+          node tests/apdb-scoped-document-requirements-contract.cjs
+      - name: Generate traceable offline decision report
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evaluation-readiness
+          {
+            echo '# APdB 2027 - offline evaluation preflight'
+            echo
+            echo "Commit: ${GITHUB_SHA}"
+            echo "Ref: ${GITHUB_REF}"
+            echo "Run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo 'This job does not deploy, write to Supabase, create public URLs,'
+            echo 'test the hosted application, or authorize a pilot.'
+            echo 'A separately approved protected preview requires scoped JWT'
+            echo 'testing, a secure staging configuration and a deployment gate.'
+          } > evaluation-readiness/REPORT.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apdb-2027-evaluation-readiness-offline
+          path: evaluation-readiness/REPORT.md
+          retention-days: 14
+  evaluation-auth-storage-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Enforce disposable-only backend
+        run: |
+          grep -q 'project_id = "apdb-2027-isolated"' supabase/config.toml
+          if grep -r -l 'eshbydpsmypflfxpmhyk' supabase/config.toml; then exit 1; fi
+      - name: Start isolated Supabase
+        run: supabase start
+      - name: Export local service addresses
+        shell: bash
+        run: |
+          eval "$(supabase status -o env)"
+          case "$API_URL" in
+            http://localhost:*|http://127.0.0.1:*) ;;
+            *) echo 'Refusing hosted API'; exit 1 ;;
+          esac
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=$DB_URL" >> "$GITHUB_ENV"
+      - name: Apply candidate migrations to local test database only
+        run: supabase db reset --local
+      - name: Test role-scoped JWT, requirements, eligibility and private Storage
+        run: |
+          set -euo pipefail
+          node tests/apdb-scoped-player-roster-isolated-integration.cjs
+          node tests/apdb-scoped-document-requirements-isolated-integration.cjs
+          node tests/apdb-player-eligibility-isolated-integration.cjs
+          node tests/apdb-2027-private-storage-isolated.cjs
+      - name: Rehearse transactional eligibility rollback (disposable only)
+        run: node tests/apdb-eligibility-transactional-rollback-rehearsal.cjs
+      - name: Prepare isolated browser scenario
+        run: node tests/apdb-eligibility-browser-setup.cjs
+      - name: Install browser
+        run: npx playwright install chromium
+      - name: Test official browser eligibility/document circuit
+        run: npx playwright test tests/apdb-eligibility-browser.spec.cjs tests/apdb-document-circuit-browser.spec.cjs --workers=1
+      - name: Preserve browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apdb-2027-evaluation-auth-storage-browser-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+      - name: Destroy disposable backend
+        if: always()
+        run: supabase stop --no-backup
