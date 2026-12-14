@@ -64,6 +64,7 @@ const estado = {
   auditoriasIAError: "",
   filasDocumentacionAsociacion: [],
   eventosUso: [],
+  eventosUsoError: "",
   cambiosResultados: [],
   cambiosResultadosError: "",
   ultimaSimulacionPlanner: null,
@@ -332,18 +333,15 @@ async function registrarUso(eventType, detalle = {}) {
   if (window.APDB_STAGING === true && estado.registroUsoDisponible === false) return;
   try {
     await supabaseClient
-      .from("app_usage_events")
-      .insert({
-        event_type: eventType,
-        area: detalle.area || null,
-        categoria_nombre: detalle.categoria || null,
-        equipo_nombre: detalle.equipo || null,
-        user_role: detalle.role || estado.delegado?.rol || estado.usuarioAsociacion?.role || null,
-        user_label: detalle.user || estado.delegado?.nombre || estado.usuarioAsociacion?.display_name || null,
-        session_id: obtenerSesionUso(),
-        device_type: obtenerTipoDispositivo(),
-        path: window.location.pathname || "/",
-        user_agent: navigator.userAgent || null
+      .rpc("apdb_record_usage_event", {
+        p_event_type: eventType,
+        p_area: detalle.area || null,
+        p_categoria_nombre: detalle.categoria || null,
+        p_equipo_nombre: detalle.equipo || null,
+        p_session_id: obtenerSesionUso(),
+        p_device_type: obtenerTipoDispositivo(),
+        p_path: window.location.pathname || "/",
+        p_user_agent: navigator.userAgent || null
       });
   } catch (error) {
     if (window.APDB_STAGING === true && /403|permission denied|not authorized/i.test(error.message || "")) {
@@ -3090,16 +3088,18 @@ async function cargarEventosUso() {
   desde.setDate(desde.getDate() - 30);
 
   const { data, error } = await supabaseClient
-    .from("app_usage_events")
-    .select("created_at, event_type, area, categoria_nombre, equipo_nombre, user_role, user_label, device_type, session_id")
-    .gte("created_at", desde.toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1000);
+    .rpc("apdb_list_usage_events_admin", {
+      p_since: desde.toISOString(),
+      p_limit: 1000
+    });
 
   if (error) {
+    estado.eventosUso = [];
+    estado.eventosUsoError = error.message;
     throw new Error(error.message);
   }
 
+  estado.eventosUsoError = "";
   estado.eventosUso = data || [];
   return estado.eventosUso;
 }
@@ -3134,7 +3134,7 @@ function renderCambiosResultadosAuditoria() {
     return `
       <div class="usage-audit-box">
         <h4>Historial de resultados</h4>
-        <p class="note">Todavía falta ejecutar el SQL de auditoría de cambios de resultados.</p>
+        <p class="note">No se pudo consultar el historial de resultados con los permisos de esta sesión: ${escapeHtml(estado.cambiosResultadosError)}</p>
       </div>
     `;
   }
@@ -3201,6 +3201,7 @@ function renderEstadisticasUso() {
   `;
 
   detalle.innerHTML = `
+    ${estado.eventosUsoError ? `<p class="note">No se pudo consultar la auditoría de uso con los permisos de esta sesión: ${escapeHtml(estado.eventosUsoError)}</p>` : ""}
     <div class="usage-grid">
       <div>
         <h4>Categorías más consultadas</h4>
