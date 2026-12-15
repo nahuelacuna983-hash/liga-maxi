@@ -64,6 +64,7 @@ const estado = {
   auditoriasIAError: "",
   filasDocumentacionAsociacion: [],
   eventosUso: [],
+  eventosUsoError: "",
   cambiosResultados: [],
   cambiosResultadosError: "",
   ultimaSimulacionPlanner: null,
@@ -99,6 +100,13 @@ function aplicarConfiguracionVisual() {
   const appSubtitle = $("app-subtitle");
   if (appSubtitle) {
     appSubtitle.textContent = `${organizacion.torneoLabel} · ${producto.subtitulo}`;
+  }
+
+  if (window.APDB_STAGING === true) {
+    const legacyKey = $("delegado-clave")?.closest(".field");
+    if (legacyKey) legacyKey.hidden = true;
+    const unlock = $("delegado-desbloquear");
+    if (unlock) unlock.textContent = "Habilitar edición con sesión";
   }
 }
 
@@ -332,18 +340,15 @@ async function registrarUso(eventType, detalle = {}) {
   if (window.APDB_STAGING === true && estado.registroUsoDisponible === false) return;
   try {
     await supabaseClient
-      .from("app_usage_events")
-      .insert({
-        event_type: eventType,
-        area: detalle.area || null,
-        categoria_nombre: detalle.categoria || null,
-        equipo_nombre: detalle.equipo || null,
-        user_role: detalle.role || estado.delegado?.rol || estado.usuarioAsociacion?.role || null,
-        user_label: detalle.user || estado.delegado?.nombre || estado.usuarioAsociacion?.display_name || null,
-        session_id: obtenerSesionUso(),
-        device_type: obtenerTipoDispositivo(),
-        path: window.location.pathname || "/",
-        user_agent: navigator.userAgent || null
+      .rpc("apdb_record_usage_event", {
+        p_event_type: eventType,
+        p_area: detalle.area || null,
+        p_categoria_nombre: detalle.categoria || null,
+        p_equipo_nombre: detalle.equipo || null,
+        p_session_id: obtenerSesionUso(),
+        p_device_type: obtenerTipoDispositivo(),
+        p_path: window.location.pathname || "/",
+        p_user_agent: navigator.userAgent || null
       });
   } catch (error) {
     if (window.APDB_STAGING === true && /403|permission denied|not authorized/i.test(error.message || "")) {
@@ -511,6 +516,14 @@ function aplicarBloqueoDelegado() {
   if ($("delegado-puntos-local")) $("delegado-puntos-local").disabled = !enabled;
   if ($("delegado-puntos-visitante")) $("delegado-puntos-visitante").disabled = !enabled;
   if ($("delegado-guardar")) $("delegado-guardar").disabled = !enabled;
+}
+
+function delegadoTieneEdicionInstitucional() {
+  if (!estado.authUser || estado.delegado?.rol !== "delegado") return false;
+  return (estado.permisosAuth || []).some((permiso) =>
+    permiso.active !== false && permiso.role === "delegado" &&
+    (permiso.can_load_results || permiso.can_correct_results || permiso.can_load_documents)
+  );
 }
 
 function aplicarBloqueoAsociacion() {
@@ -3090,26 +3103,25 @@ async function cargarEventosUso() {
   desde.setDate(desde.getDate() - 30);
 
   const { data, error } = await supabaseClient
-    .from("app_usage_events")
-    .select("created_at, event_type, area, categoria_nombre, equipo_nombre, user_role, user_label, device_type, session_id")
-    .gte("created_at", desde.toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1000);
+    .rpc("apdb_list_usage_events_admin", {
+      p_since: desde.toISOString(),
+      p_limit: 1000
+    });
 
   if (error) {
+    estado.eventosUso = [];
+    estado.eventosUsoError = error.message;
     throw new Error(error.message);
   }
 
+  estado.eventosUsoError = "";
   estado.eventosUso = data || [];
   return estado.eventosUso;
 }
 
 async function cargarCambiosResultados() {
   const { data, error } = await supabaseClient
-    .from("v_result_change_logs_admin")
-    .select("created_at, accion, actor, torneo_nombre, temporada, categoria_nombre, fase, jornada, fecha, local, visitante, puntos_local_anterior, puntos_visitante_anterior, estado_resultado_anterior, puntos_local_nuevo, puntos_visitante_nuevo, estado_resultado_nuevo")
-    .order("created_at", { ascending: false })
-    .limit(120);
+    .rpc("apdb_list_result_change_logs_admin", { p_limit: 120 });
 
   if (error) {
     estado.cambiosResultados = [];
@@ -3134,7 +3146,7 @@ function renderCambiosResultadosAuditoria() {
     return `
       <div class="usage-audit-box">
         <h4>Historial de resultados</h4>
-        <p class="note">Todavía falta ejecutar el SQL de auditoría de cambios de resultados.</p>
+        <p class="note">No se pudo consultar el historial de resultados con los permisos de esta sesión: ${escapeHtml(estado.cambiosResultadosError)}</p>
       </div>
     `;
   }
@@ -3201,6 +3213,7 @@ function renderEstadisticasUso() {
   `;
 
   detalle.innerHTML = `
+    ${estado.eventosUsoError ? `<p class="note">No se pudo consultar la auditoría de uso con los permisos de esta sesión: ${escapeHtml(estado.eventosUsoError)}</p>` : ""}
     <div class="usage-grid">
       <div>
         <h4>Categorías más consultadas</h4>
@@ -5913,7 +5926,24 @@ async function subirDocumentoJugadorDelegado(event) {
 }
 
 async function desbloquearDelegado() {
-  if (window.APDB_STAGING === true) { setStatus($("delegado-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
+  if (window.APDB_STAGING === true) {
+    const status = $("delegado-status");
+    if (!estado.authUser) {
+      setStatus(status, "Ingresá con tu cuenta institucional en Acceso.", "warn");
+      return;
+    }
+    if (!estado.delegado || !delegadoTieneEdicionInstitucional()) {
+      estado.delegadoDesbloqueado = false;
+      aplicarBloqueoDelegado();
+      setStatus(status, "Tu cuenta no tiene permisos de edición para un equipo autorizado.", "error");
+      return;
+    }
+    estado.delegadoDesbloqueado = true;
+    aplicarBloqueoDelegado();
+    renderDocumentacionDelegado();
+    setStatus(status, "Edición habilitada con tu sesión institucional.", "ok");
+    return;
+  }
   const clave = $("delegado-clave").value.trim();
   const status = $("delegado-status");
 
@@ -6741,7 +6771,7 @@ async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
     delegado = await reconciliarDelegadoConCategoriasActuales(delegado);
     if (!contextoPrivadoVigente(contexto)) return;
     estado.delegado = delegado;
-    estado.delegadoDesbloqueado = true;
+    estado.delegadoDesbloqueado = delegadoTieneEdicionInstitucional();
     aplicarBloqueoDelegado();
     poblarSelectCategorias(
       "delegado-categoria",
