@@ -101,6 +101,13 @@ function aplicarConfiguracionVisual() {
   if (appSubtitle) {
     appSubtitle.textContent = `${organizacion.torneoLabel} · ${producto.subtitulo}`;
   }
+
+  if (window.APDB_STAGING === true) {
+    const legacyKey = $("delegado-clave")?.closest(".field");
+    if (legacyKey) legacyKey.hidden = true;
+    const unlock = $("delegado-desbloquear");
+    if (unlock) unlock.textContent = "Habilitar edición con sesión";
+  }
 }
 
 function setStatus(element, text, kind = "") {
@@ -509,6 +516,14 @@ function aplicarBloqueoDelegado() {
   if ($("delegado-puntos-local")) $("delegado-puntos-local").disabled = !enabled;
   if ($("delegado-puntos-visitante")) $("delegado-puntos-visitante").disabled = !enabled;
   if ($("delegado-guardar")) $("delegado-guardar").disabled = !enabled;
+}
+
+function delegadoTieneEdicionInstitucional() {
+  if (!estado.authUser || estado.delegado?.rol !== "delegado") return false;
+  return (estado.permisosAuth || []).some((permiso) =>
+    permiso.active !== false && permiso.role === "delegado" &&
+    (permiso.can_load_results || permiso.can_correct_results || permiso.can_load_documents)
+  );
 }
 
 function aplicarBloqueoAsociacion() {
@@ -5911,7 +5926,24 @@ async function subirDocumentoJugadorDelegado(event) {
 }
 
 async function desbloquearDelegado() {
-  if (window.APDB_STAGING === true) { setStatus($("delegado-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
+  if (window.APDB_STAGING === true) {
+    const status = $("delegado-status");
+    if (!estado.authUser) {
+      setStatus(status, "Ingresá con tu cuenta institucional en Acceso.", "warn");
+      return;
+    }
+    if (!estado.delegado || !delegadoTieneEdicionInstitucional()) {
+      estado.delegadoDesbloqueado = false;
+      aplicarBloqueoDelegado();
+      setStatus(status, "Tu cuenta no tiene permisos de edición para un equipo autorizado.", "error");
+      return;
+    }
+    estado.delegadoDesbloqueado = true;
+    aplicarBloqueoDelegado();
+    renderDocumentacionDelegado();
+    setStatus(status, "Edición habilitada con tu sesión institucional.", "ok");
+    return;
+  }
   const clave = $("delegado-clave").value.trim();
   const status = $("delegado-status");
 
@@ -6739,7 +6771,7 @@ async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
     delegado = await reconciliarDelegadoConCategoriasActuales(delegado);
     if (!contextoPrivadoVigente(contexto)) return;
     estado.delegado = delegado;
-    estado.delegadoDesbloqueado = true;
+    estado.delegadoDesbloqueado = delegadoTieneEdicionInstitucional();
     aplicarBloqueoDelegado();
     poblarSelectCategorias(
       "delegado-categoria",
