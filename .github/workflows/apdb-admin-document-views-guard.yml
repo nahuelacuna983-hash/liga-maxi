@@ -1,0 +1,39 @@
+name: APdB admin document view guards
+
+on:
+  push:
+    branches:
+      - codex/apdb-admin-views-role-guard-20261215
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  document-view-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: node --check app_online.js
+      - name: Administrative view guard contract and roles
+        run: node tests/apdb-admin-document-views-guard.cjs
+      - name: Delegate edit regression
+        run: node tests/apdb-delegate-auth-edit-contract.cjs
+      - name: Diff whitespace validation
+        run: git diff --check HEAD~3 HEAD
+      - name: Print deployable JavaScript SHA-256
+        run: sha256sum app_online.js
+      - name: Publish minimal JavaScript correction
+        uses: actions/upload-artifact@v4
+        with:
+          name: APDB-2027-documentos-admin-js
+          path: app_online.js
+          if-no-files-found: error
+          retention-days: 30

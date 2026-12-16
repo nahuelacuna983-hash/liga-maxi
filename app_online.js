@@ -1297,9 +1297,26 @@ async function cargarDocumentosJugadoresCategoria(categoriaId, force = false) {
   return estado.documentosJugadoresPorCategoriaId[categoriaId];
 }
 
+function puedeConsultarVistasDocumentalesAdmin() {
+  // En el piloto alojado, las vistas *_admin son exclusivas de la Asociacion.
+  // Fallar cerrado cuando Auth o sus permisos no hayan terminado de cargar.
+  if (window.APDB_STAGING !== true) return true;
+  return Boolean(estado.authUser && (estado.permisosAuth || []).some((permiso) =>
+    permiso.active !== false &&
+    (permiso.role === "asociacion" || permiso.role === "admin_general") &&
+    (!permiso.torneo_id || permiso.torneo_id === TORNEO_ID) &&
+    !permiso.equipo_id
+  ));
+}
+
 async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
+  if (!puedeConsultarVistasDocumentalesAdmin()) {
+    estado.driveDocumentosPorCategoriaId[categoriaId] = [];
+    estado.driveDocumentosError = "";
+    return [];
+  }
 
   if (!force && estado.driveDocumentosPorCategoriaId[categoriaId]) {
     return estado.driveDocumentosPorCategoriaId[categoriaId];
@@ -1328,11 +1345,10 @@ async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
 async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
-  if (estado.authUser && estado.permisosAuth?.length &&
-      typeof puedeAccederAsociacion === "function" &&
-      !puedeAccederAsociacion(estado.permisosAuth)) {
+  if (!puedeConsultarVistasDocumentalesAdmin()) {
     estado.auditoriaDocumentalPorCategoriaId[categoriaId] = [];
-    return estado.auditoriaDocumentalPorCategoriaId[categoriaId];
+    estado.auditoriaDocumentalError = "";
+    return [];
   }
 
   if (!force && estado.auditoriaDocumentalPorCategoriaId[categoriaId]) {
