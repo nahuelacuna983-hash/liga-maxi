@@ -3106,10 +3106,7 @@ async function cargarEventosUso() {
 
 async function cargarCambiosResultados() {
   const { data, error } = await supabaseClient
-    .from("v_result_change_logs_admin")
-    .select("created_at, accion, actor, torneo_nombre, temporada, categoria_nombre, fase, jornada, fecha, local, visitante, puntos_local_anterior, puntos_visitante_anterior, estado_resultado_anterior, puntos_local_nuevo, puntos_visitante_nuevo, estado_resultado_nuevo")
-    .order("created_at", { ascending: false })
-    .limit(120);
+    .rpc("apdb_list_result_change_logs_admin", { p_limit: 120 });
 
   if (error) {
     estado.cambiosResultados = [];
