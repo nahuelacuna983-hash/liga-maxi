@@ -28,3 +28,12 @@ jobs:
         run: node tests/apdb-delegate-auth-edit-contract.cjs
       - name: Diff whitespace validation
         run: git diff --check HEAD~3 HEAD
+      - name: Print deployable JavaScript SHA-256
+        run: sha256sum app_online.js
+      - name: Publish minimal JavaScript correction
+        uses: actions/upload-artifact@v4
+        with:
+          name: APDB-2027-documentos-admin-js
+          path: app_online.js
+          if-no-files-found: error
+          retention-days: 30
