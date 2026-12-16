@@ -108,8 +108,10 @@ select set_config('request.jwt.claim.sub','a7000000-0000-4000-8000-000000000022'
 select public.mark_team_document_uploaded(
  'a7000000-0000-4000-8000-000000000401','test.pdf',123,'application/pdf',
  'apdb-staging-sintetica/2027/femenino-staging/a7000000-0000-4000-8000-000000000011/a7000000-0000-4000-8000-000000000301/123-test.pdf','forged actor',null);
+reset role;
 call assert_true((select file_name='test.pdf' and uploaded_by='Norte' from public.team_documents
  where id='a7000000-0000-4000-8000-000000000401'),'real object registered, spoofed actor ignored');
+set role authenticated;
 do $$
 begin
   begin
@@ -131,5 +133,11 @@ select set_config('request.jwt.claim.sub','a7000000-0000-4000-8000-000000000021'
 call assert_true(public.apdb_team_document_upload_ready('a7000000-0000-4000-8000-000000000401'),'association allowed');
 reset role;
 select set_config('request.jwt.claim.sub','',false);
-set role anon;
-select public.apdb_team_document_upload_ready('a7000000-0000-4000-8000-000000000401');
+call assert_true(not has_function_privilege('anon', 'public.apdb_team_document_upload_ready(uuid)','EXECUTE'),
+ 'anonymous EXECUTE denied on preflight');
+call assert_true(not has_function_privilege('anon', 'public.mark_team_document_uploaded(uuid,text,bigint,text,text,text,date)','EXECUTE'),
+ 'anonymous EXECUTE denied on registration');
+set role authenticated;
+call assert_denied(null,'a7000000-0000-4000-8000-000000000401','missing JWT denied');
+reset role;
+select 'PASS: isolated PostgreSQL17 document upload RPC roles, ownership and registration' as result;
