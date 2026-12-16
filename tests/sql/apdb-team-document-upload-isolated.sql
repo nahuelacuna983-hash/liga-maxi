@@ -109,8 +109,14 @@ select public.mark_team_document_uploaded(
  'a7000000-0000-4000-8000-000000000401','test.pdf',123,'application/pdf',
  'apdb-staging-sintetica/2027/femenino-staging/a7000000-0000-4000-8000-000000000011/a7000000-0000-4000-8000-000000000301/123-test.pdf','forged actor',null);
 reset role;
-call assert_true((select file_name='test.pdf' and uploaded_by='Norte' from public.team_documents
- where id='a7000000-0000-4000-8000-000000000401'),'real object registered, spoofed actor ignored');
+do $$
+begin
+  if not exists (select 1 from public.team_documents
+   where id='a7000000-0000-4000-8000-000000000401'
+     and file_name='test.pdf' and uploaded_by='Norte') then
+    raise exception 'ASSERT FAILED: registered object or server-owned actor';
+  end if;
+end; $$;
 set role authenticated;
 do $$
 begin
