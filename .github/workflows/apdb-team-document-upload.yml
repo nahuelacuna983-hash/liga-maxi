@@ -1,0 +1,37 @@
+name: APdB team document upload contract
+on:
+  push:
+    branches:
+      - codex/apdb-team-document-upload-rpc-20261216
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check app_online.js
+      - name: Existing admin view regression
+        run: node tests/apdb-admin-document-views-guard.cjs
+      - name: Existing delegated editing regression
+        run: node tests/apdb-delegate-auth-edit-contract.cjs
+      - name: Upload RPC/frontend static contracts
+        run: node tests/apdb-team-document-upload-contract.cjs
+      - name: Diff hygiene
+        run: git diff --check HEAD~3 HEAD
+      - name: Upload candidate files (NOT approved for hosting)
+        uses: actions/upload-artifact@v4
+        with:
+          name: APDB-2027-document-upload-candidate
+          path: |
+            app_online.js
+            supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql
+          retention-days: 30
