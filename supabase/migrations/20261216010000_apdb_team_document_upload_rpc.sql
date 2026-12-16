@@ -79,9 +79,9 @@ begin
      or p_file_name like '%/%' or position(chr(92) in p_file_name) > 0
      or p_file_size is null or p_file_size < 1 or p_file_size > 10485760
      or p_file_type not in ('application/pdf','image/jpeg','image/png')
-     or (p_file_type = 'application/pdf' and lower(p_file_name) !~ '[.]pdf)
-     or (p_file_type = 'image/jpeg' and lower(p_file_name) !~ '[.](jpg|jpeg))
-     or (p_file_type = 'image/png' and lower(p_file_name) !~ '[.]png) then
+     or (p_file_type = 'application/pdf' and lower(p_file_name) !~ '[.]pdf$')
+     or (p_file_type = 'image/jpeg' and lower(p_file_name) !~ '[.](jpg|jpeg)$')
+     or (p_file_type = 'image/png' and lower(p_file_name) !~ '[.]png$') then
     raise exception 'archivo no permitido' using errcode = '22023';
   end if;
 
@@ -89,7 +89,7 @@ begin
   if coalesce(array_length(v_seg,1),0) <> 6
     or v_seg[4] <> v_doc.equipo_id::text
     or v_seg[5] <> v_doc.requirement_id::text
-    or v_seg[6] !~ '^[0-9]+-[a-z0-9._-]+
+    or v_seg[6] !~ '^[0-9]+-[a-z0-9._-]+$'
     or not public.apdb_storage_team_path_allowed(p_storage_path,'create') then
     raise exception 'ruta documental no autorizada' using errcode = '42501';
   end if;
