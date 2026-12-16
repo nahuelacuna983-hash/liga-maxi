@@ -38,7 +38,7 @@ jobs:
           const migration = fs.readFileSync('supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql','utf8');
           const marker = '\\i supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql';
           if (!fixture.includes(marker)) throw Error('migration marker missing');
-          fs.writeFileSync('/tmp/apdb-team-doc-acceptance.sql', fixture.replace(marker,migration));
+          fs.writeFileSync('/tmp/apdb-team-doc-acceptance.sql', fixture.replace(marker, () => migration));
           NODE
           docker exec -i apdb-pg17-doc psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-doc-acceptance.sql
       - name: Diff hygiene
