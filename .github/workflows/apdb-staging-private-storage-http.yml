@@ -1,0 +1,40 @@
+name: APdB Staging private Storage unauthenticated HTTP
+on:
+  push:
+    branches:
+      - codex/apdb-team-document-upload-rpc-20261216
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deny-unauthenticated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: HTTP denial for private PDF without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://wffvmthdmmjwspnozyrv.supabase.co/storage/v1"
+          path="documentos/apdb-staging-sintetica/2027/femenino-staging/a7000000-0000-4000-8000-000000000011/a7000000-0000-4000-8000-000000000301/1797393030571-apdb-2027-prueba-sintetica.pdf"
+          for url in "$base/object/public/$path" "$base/object/authenticated/$path" ; do
+            code=$(curl --silent --show-error --max-time 20 --output /tmp/apdb-response --write-out '%{http_code}' "$url")
+            echo "Storage access without session: HTTP $code"
+            if [[ "$code" == 200 || "$code" == 206 ]]; then
+              echo "::error::Private synthetic PDF unexpectedly exposed without valid JWT"
+              exit 1
+            fi
+            if [[ "$code" =~ ^5 ]]; then
+              echo "::error::Storage returned server error; result inconclusive"
+              exit 1
+            fi
+            if [[ ! "$code" =~ ^(400|401|403|404)$ ]]; then
+              echo "::error::Unexpected HTTP status $code"
+              exit 1
+            fi
+            if head -c 5 /tmp/apdb-response | grep -q '%PDF-'; then
+              echo "::error::Received PDF bytes despite denial status"
+              exit 1
+            fi
+          done
+          echo "PASS: anonymous HTTP cannot download private synthetic PDF"
