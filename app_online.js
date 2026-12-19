@@ -8799,7 +8799,18 @@ async function descargarListaHabilitadosHtml() {
   try {
     // Descarga directa: evita window.open() luego de una RPC asíncrona,
     // que puede ser bloqueado por el navegador.
-    const nombre = descargarInformeHtml(html, `habilitados-arbitros-${categoria}-${contexto.archivo}`);
+    // Descarga autocontenida: evita depender de helpers fuera del alcance.
+    const nombre = `${slugify(`habilitados-arbitros-${categoria}-${contexto.archivo}`)}.html`;
+    const blobLista = new Blob([html], { type: "text/html;charset=utf-8" });
+    const urlLista = URL.createObjectURL(blobLista);
+    const enlaceLista = document.createElement("a");
+    enlaceLista.href = urlLista;
+    enlaceLista.download = nombre;
+    enlaceLista.style.display = "none";
+    document.body.appendChild(enlaceLista);
+    enlaceLista.click();
+    enlaceLista.remove();
+    window.setTimeout(() => URL.revokeObjectURL(urlLista), 60000);
     setStatus(status, `Se solicitó descargar ${nombre}. Revisá Descargas o los permisos del navegador.`, "ok");
   } catch (error) {
     setStatus(status, `No se pudo iniciar la descarga: ${error.message || "error del navegador"}.`, "error");
