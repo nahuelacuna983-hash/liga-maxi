@@ -5353,6 +5353,26 @@ async function subirDocumentoDelegado(event) {
     return;
   }
 
+  // Preflight before Storage upload prevents new orphaned files when the
+  // institutional registration RPC is missing or the user's grant was revoked.
+  if (window.APDB_STAGING === true) {
+    if (multiple) {
+      input.value = "";
+      setStatus(status, "La carga de varios archivos todavía no está habilitada en Staging.", "warn");
+      return;
+    }
+    const { data: uploadReady, error: readyError } = await supabaseClient.rpc(
+      "apdb_team_document_upload_ready", { p_document_id: documento.id }
+    );
+    if (readyError || uploadReady !== true) {
+      input.value = "";
+      setStatus(status, readyError
+        ? `No se pudo verificar permiso de carga: ${readyError.message}`
+        : "Tu cuenta no tiene permiso vigente para cargar este documento.", "error");
+      return;
+    }
+  }
+
   input.disabled = true;
   setStatus(status, `Subiendo ${files.length} archivo${files.length === 1 ? "" : "s"}...`, "");
 
@@ -5413,7 +5433,7 @@ async function subirDocumentoDelegado(event) {
     if (rpcError) {
       input.disabled = false;
       input.value = "";
-      setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}`, "error");
+      setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}. No lo vuelvas a subir; informá el error para conciliar el objeto.`, "error");
       return;
     }
   }

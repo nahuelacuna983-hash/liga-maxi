@@ -1,0 +1,23 @@
+name: APdB Staging cross-user authenticated HTTP
+on:
+  push:
+    branches:
+      - codex/apdb-team-document-upload-rpc-20261216
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cross-user-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm cross-user HTTP denial using Auth issued session
+        env:
+          APDB_STAGING_PUBLISHABLE_KEY: ${{ secrets.APDB_STAGING_PUBLISHABLE_KEY }}
+          APDB_STAGING_CROSS_USER_EMAIL: ${{ secrets.APDB_STAGING_CROSS_USER_EMAIL }}
+          APDB_STAGING_CROSS_USER_PASSWORD: ${{ secrets.APDB_STAGING_CROSS_USER_PASSWORD }}
+        run: node tests/apdb-staging-storage-cross-user-http.cjs

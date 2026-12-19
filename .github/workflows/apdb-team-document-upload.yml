@@ -1,0 +1,53 @@
+name: APdB team document upload contract
+on:
+  push:
+    branches:
+      - codex/apdb-team-document-upload-rpc-20261216
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: node --check app_online.js
+      - name: Existing admin view regression
+        run: node tests/apdb-admin-document-views-guard.cjs
+      - name: Existing delegated editing regression
+        run: node tests/apdb-delegate-auth-edit-contract.cjs
+      - name: Upload RPC/frontend static contracts
+        run: node tests/apdb-team-document-upload-contract.cjs
+      - name: PostgreSQL 17 isolated RPC and JWT role exercise
+        run: |
+          docker run -d --rm --name apdb-pg17-doc -e POSTGRES_PASSWORD=synthetic_only postgres:17
+          for i in $(seq 1 45); do
+            if docker exec apdb-pg17-doc pg_isready -U postgres -d postgres; then break; fi
+            sleep 2
+          done
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const fixture = fs.readFileSync('tests/sql/apdb-team-document-upload-isolated.sql', 'utf8');
+          const migration = fs.readFileSync('supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql','utf8');
+          const marker = '\\i supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql';
+          if (!fixture.includes(marker)) throw Error('migration marker missing');
+          fs.writeFileSync('/tmp/apdb-team-doc-acceptance.sql', fixture.replace(marker, () => migration));
+          NODE
+          docker exec -i apdb-pg17-doc psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-doc-acceptance.sql
+      - name: Diff hygiene
+        run: git diff --check HEAD~3 HEAD
+      - name: Upload candidate files (NOT approved for hosting)
+        uses: actions/upload-artifact@v4
+        with:
+          name: APDB-2027-document-upload-candidate
+          path: |
+            app_online.js
+            supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql
+          retention-days: 30
