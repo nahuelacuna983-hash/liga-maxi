@@ -23,5 +23,26 @@ jobs:
         run: node tests/apdb-player-document-preflight-contract.cjs
       - name: Existing team-upload guard regression
         run: node tests/apdb-team-document-upload-contract.cjs
+      - name: PostgreSQL 17 isolated roster and private Storage RPC
+        run: |
+          docker run -d --rm --name apdb-pg17-player -e POSTGRES_PASSWORD=synthetic_only postgres:17
+          for i in $(seq 1 40); do
+            docker exec apdb-pg17-player pg_isready -U postgres -d postgres && break
+            sleep 2
+          done
+          node - <<'NODE'
+          const fs=require('node:fs');
+          for (const [name,migration,output] of [
+            ['tests/sql/apdb-team-document-upload-isolated.sql','supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql','/tmp/apdb-team-base.sql'],
+            ['tests/sql/apdb-player-circuit-isolated.sql','supabase/migrations/20261219020000_apdb_player_onboarding_rpc_candidate.sql','/tmp/apdb-player-acceptance.sql']
+          ]) {
+            const s=fs.readFileSync(name,'utf8');
+            const mark='\\i '+migration;
+            if(!s.includes(mark))throw Error('Migration include marker absent: '+mark);
+            fs.writeFileSync(output,s.replace(mark,()=>fs.readFileSync(migration,'utf8')));
+          }
+          NODE
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-base.sql
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-player-acceptance.sql
       - name: Diff check
         run: git diff --check HEAD~2 HEAD
