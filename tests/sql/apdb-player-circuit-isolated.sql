@@ -54,7 +54,8 @@ begin
    raise exception 'ASSERT: creator spoofed from frontend';
  end if;
 end;
-$$;
+$;
+select set_config('apdb.test.player_doc_id',(select id::text from public.player_documents limit 1),false);
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','a7000000-0000-4000-8000-000000000022',false);
@@ -81,7 +82,7 @@ begin
 end;
 $$;
 select public.apdb_player_document_upload_ready(
- (select id from public.player_documents limit 1)
+ current_setting('apdb.test.player_doc_id')::uuid
 ) as north_ready;
 reset role;
 insert into storage.objects(bucket_id,name,owner_id,metadata)
@@ -91,11 +92,12 @@ select 'documentos',
 'a7000000-0000-4000-8000-000000000022',
 '{"mimetype":"application/pdf","size":"123"}'::jsonb
 from public.team_players p;
+select set_config('apdb.test.player_path',(select name from storage.objects where name like '%jugadores/%' limit 1),false);
 
 select set_config('request.jwt.claim.sub','a7000000-0000-4000-8000-000000000022',false);
 set role authenticated;
 select public.mark_player_document_uploaded(
- (select id from public.player_documents limit 1),
+ current_setting('apdb.test.player_doc_id')::uuid,
  'falsificado',
  (select name from storage.objects where name like '%jugadores/%' limit 1),
  'prueba.pdf','application/pdf',123,null
@@ -113,7 +115,7 @@ select set_config('request.jwt.claim.sub','a7000000-0000-4000-8000-000000000023'
 set role authenticated;
 do $$
 begin
- if public.apdb_player_document_upload_ready((select id from public.player_documents limit 1)) then
+ if public.apdb_player_document_upload_ready(current_setting('apdb.test.player_doc_id')::uuid) then
    raise exception 'ASSERT: Sur can edit Norte document';
  end if;
 end;
@@ -124,7 +126,7 @@ update public.app_user_permissions set can_load_documents=false where user_id='a
 set role authenticated;
 do $$
 begin
- if public.apdb_player_document_upload_ready((select id from public.player_documents limit 1)) then
+ if public.apdb_player_document_upload_ready(current_setting('apdb.test.player_doc_id')::uuid) then
    raise exception 'ASSERT: revoked player write accepted';
  end if;
 end;
