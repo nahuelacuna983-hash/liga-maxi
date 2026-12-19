@@ -8708,9 +8708,13 @@ async function exportarHabilitadosCsv() {
 }
 
 async function descargarListaHabilitadosHtml() {
-  const status = $("asociacion-status");
+  const status = $("habilitados-export-status") || $("asociacion-status");
   const categoria = $("asociacion-categoria")?.value || "categoria";
-  if (!await validarListadoArbitrosParaEmision(categoria)) return;
+  setStatus(status, "Verificando habilitaciones antes de descargar...", "");
+  if (!await validarListadoArbitrosParaEmision(categoria)) {
+    setStatus(status, $("asociacion-status")?.textContent || "No se pudo validar la lista oficial para descargar.", "error");
+    return;
+  }
   const equipoFiltro = $("habilitados-filtro-equipo")?.value || "";
   const partidoFiltro = $("habilitados-filtro-partido")?.value || "";
   const contexto = contextoHabilitadosSeleccionado(categoria);
@@ -8792,10 +8796,14 @@ async function descargarListaHabilitadosHtml() {
     </html>
   `;
 
-  const nombre = descargarInformeHtml(html, `habilitados-arbitros-${categoria}-${contexto.archivo}`);
-  abrirInformeHtml(html);
-  setStatus(status, `Lista de habilitados descargada como ${nombre}.`, "ok");
-  mostrarCartelInforme(`Se descargo ${nombre} en la carpeta Descargas.`);
+  try {
+    // Descarga directa: evita window.open() luego de una RPC asíncrona,
+    // que puede ser bloqueado por el navegador.
+    const nombre = descargarInformeHtml(html, `habilitados-arbitros-${categoria}-${contexto.archivo}`);
+    setStatus(status, `Se solicitó descargar ${nombre}. Revisá Descargas o los permisos del navegador.`, "ok");
+  } catch (error) {
+    setStatus(status, `No se pudo iniciar la descarga: ${error.message || "error del navegador"}.`, "error");
+  }
 }
 
 async function descargarControlHabilitadosCanchaHtml() {
@@ -10417,7 +10425,8 @@ function descargarInformeHtml(html, nombreBase) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Liberar la URL después de que el navegador haya iniciado la transferencia.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return nombre;
 }
 
