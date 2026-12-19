@@ -1,5 +1,8 @@
 name: APdB Staging cross-user authenticated HTTP
 on:
+  push:
+    branches:
+      - codex/apdb-team-document-upload-rpc-20261216
   workflow_dispatch:
 permissions:
   contents: read
