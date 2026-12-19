@@ -1,0 +1,25 @@
+name: APdB 2027 player circuit preflight
+on:
+  push:
+    branches:
+      - codex/apdb-player-circuit-preflight-20261219
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  player-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JS syntax
+        run: node --check app_online.js
+      - name: Prevent orphan player file upload
+        run: node tests/apdb-player-document-preflight-contract.cjs
+      - name: Existing team-upload guard regression
+        run: node tests/apdb-team-document-upload-contract.cjs
+      - name: Diff check
+        run: git diff --check HEAD~2 HEAD
