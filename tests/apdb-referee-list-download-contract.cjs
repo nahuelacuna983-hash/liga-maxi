@@ -1,0 +1,18 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const js=fs.readFileSync('app_online.js','utf8');
+const html=fs.readFileSync('index_online.html','utf8');
+const start=js.indexOf('async function descargarListaHabilitadosHtml() {');
+const end=js.indexOf('async function descargarControlHabilitadosCanchaHtml()',start);
+assert(start>=0&&end>start,'referee download function exists');
+const fn=js.slice(start,end);
+assert(html.includes('id="habilitados-descargar-html"'),'download button exists');
+assert(html.includes('id="habilitados-export-status"'),'visible download feedback exists');
+assert(js.includes('$("habilitados-descargar-html")?.addEventListener("click", descargarListaHabilitadosHtml)'),'button bound to download function');
+assert(fn.includes('validarListadoArbitrosParaEmision(categoria)'),'fresh authorization and eligibility check retained');
+assert(fn.includes('setStatus(status, "Verificando habilitaciones antes de descargar..."'),'feedback before async validation');
+assert(fn.includes('descargarInformeHtml(html'),'HTML download present');
+assert(!fn.includes('abrirInformeHtml(html)'),'no popup window after asynchronous RPC');
+assert(fn.includes('No se pudo iniciar la descarga'),'download error feedback present');
+assert(js.includes('window.setTimeout(() => URL.revokeObjectURL(url), 60_000)'),'Blob URL not revoked synchronously');
+console.log('PASS: referee download linked, locally visible, popup-free, and protected by fresh eligibility validation');
