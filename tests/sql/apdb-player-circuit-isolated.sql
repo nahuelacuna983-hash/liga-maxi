@@ -99,7 +99,7 @@ set role authenticated;
 select public.mark_player_document_uploaded(
  current_setting('apdb.test.player_doc_id')::uuid,
  'falsificado',
- (select name from storage.objects where name like '%jugadores/%' limit 1),
+ current_setting('apdb.test.player_path'),
  'prueba.pdf','application/pdf',123,null
 ) as marked;
 reset role;
