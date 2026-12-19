@@ -5889,6 +5889,22 @@ async function subirDocumentoJugadorDelegado(event) {
     return;
   }
 
+  // En el piloto Staging, no subir objetos privados sin una RPC que pueda
+  // verificar permisos y registrar el archivo. Evita archivos huérfanos.
+  if (window.APDB_STAGING === true) {
+    const { data: uploadReady, error: readyError } = await supabaseClient.rpc(
+      "apdb_player_document_upload_ready",
+      { p_document_id: documento.id }
+    );
+    if (readyError || uploadReady !== true) {
+      input.value = "";
+      setStatus(status, readyError
+        ? "Carga de documentos de jugador no habilitada: falta el registro seguro en Staging."
+        : "Tu cuenta no está autorizada para cargar este documento del jugador.", "error");
+      return;
+    }
+  }
+
   input.disabled = true;
   setStatus(status, "Subiendo documento del jugador...", "");
 
@@ -5939,7 +5955,7 @@ async function subirDocumentoJugadorDelegado(event) {
   if (rpcError) {
     input.disabled = false;
     input.value = "";
-    setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}`, "error");
+    setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}. No repitas la carga; solicitá conciliación.`, "error");
     return;
   }
 
