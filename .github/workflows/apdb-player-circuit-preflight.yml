@@ -44,5 +44,15 @@ jobs:
           NODE
           docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-base.sql
           docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-player-acceptance.sql
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const path='tests/sql/apdb-review-player-document-isolated.sql';
+          const migration='supabase/migrations/20261219030000_apdb_review_player_document_rpc.sql';
+          const input=fs.readFileSync(path,'utf8');
+          const marker='\\i '+migration;
+          if(!input.includes(marker))throw Error('review migration marker missing');
+          fs.writeFileSync('/tmp/apdb-review-acceptance.sql',input.replace(marker,()=>fs.readFileSync(migration,'utf8')));
+          NODE
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-review-acceptance.sql
       - name: Diff check
         run: git diff --check HEAD~2 HEAD
