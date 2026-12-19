@@ -23,6 +23,8 @@ jobs:
         run: node tests/apdb-player-document-preflight-contract.cjs
       - name: Existing team-upload guard regression
         run: node tests/apdb-team-document-upload-contract.cjs
+      - name: Referee list HTML download regression
+        run: node tests/apdb-referee-list-download-contract.cjs
       - name: PostgreSQL 17 isolated roster and private Storage RPC
         run: |
           docker run -d --rm --name apdb-pg17-player -e POSTGRES_PASSWORD=synthetic_only postgres:17
