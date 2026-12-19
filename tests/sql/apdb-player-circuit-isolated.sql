@@ -54,7 +54,7 @@ begin
    raise exception 'ASSERT: creator spoofed from frontend';
  end if;
 end;
-$;
+$$;
 select set_config('apdb.test.player_doc_id',(select id::text from public.player_documents limit 1),false);
 
 set role authenticated;
