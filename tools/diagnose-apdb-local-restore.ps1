@@ -17,6 +17,20 @@ $version = (& $psql.Source --version) -join ' '
 if ($LASTEXITCODE -ne 0 -or $version -notmatch 'PostgreSQL\) 17\.') { throw "PostgreSQL 17 psql required: $version" }
 $oldMode = $env:PGSSLMODE
 $oldTimeout = $env:PGCONNECT_TIMEOUT
+$oldPassword = $env:PGPASSWORD
+$secret = $null
+$pointer = [IntPtr]::Zero
+# Prompt only for the LOCAL postgres account. Never echo, persist or upload this value.
+try {
+  $secret = Read-Host 'Contraseña LOCAL de PostgreSQL 17 (usuario postgres; no es la de Supabase)' -AsSecureString
+  $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+  $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+} finally {
+  if ($pointer -ne [IntPtr]::Zero) {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+  }
+  if ($secret) { $secret.Dispose() }
+}
 try {
   $env:PGSSLMODE = 'disable'
   $env:PGCONNECT_TIMEOUT = '5'
@@ -24,7 +38,7 @@ try {
   # Inline concatenations in an array can become separate CLI arguments.
   $connection = @(
     '--no-psqlrc', '--no-password', '--set=ON_ERROR_STOP=1',
-    '--tuples-only', '--no-align',
+    '--tuples-only', '--no-align', '--username=postgres',
     "--host=$HostName", "--port=$Port", "--dbname=$Database"
   )
   function ReadScalar([string]$sql) {
@@ -73,4 +87,5 @@ try {
 } finally {
   $env:PGSSLMODE = $oldMode
   $env:PGCONNECT_TIMEOUT = $oldTimeout
+  $env:PGPASSWORD = $oldPassword
 }
