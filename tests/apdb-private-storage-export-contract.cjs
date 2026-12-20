@@ -11,6 +11,7 @@ for(const expected of [
   "storage/v1/object/authenticated/", "Invoke-WebRequest",
   "-MaximumRedirection 0", "Get-FileHash", "SHA256",
   "SetAccessRuleProtection", "SetAccessControl",
+  "foreach ($entry in $decoded)", "decoded JSON entries", "PRIVATE_STORAGE_INVENTORY",
   "PRIVATE_STORAGE_BACKUP_COMPLETE", "RECOVERY_VERDICT: NO_GO",
   "$env:PGPASSWORD = $oldPass"
 ]) assert.ok(s.includes(expected), "missing private Storage export guard: "+expected);
