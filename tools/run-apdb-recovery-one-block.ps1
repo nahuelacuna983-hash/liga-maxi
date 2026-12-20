@@ -6,7 +6,6 @@ param(
   [string]$ReportDirectory = (Join-Path $env:USERPROFILE 'Documents\APDB-2027-Backup')
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
 $verify = Join-Path $PSScriptRoot 'verify-apdb-staging-backup-offline.ps1'
 $diagnose = Join-Path $PSScriptRoot 'diagnose-apdb-local-restore.ps1'
 if (-not (Test-Path -LiteralPath $verify -PathType Leaf) -or -not (Test-Path -LiteralPath $diagnose -PathType Leaf)) {
@@ -37,30 +36,26 @@ foreach ($dest in @($archiveReport,$localReport,$summaryReport)) {
 $archiveExit = -1
 $localExit = -1
 $errors = New-Object System.Collections.Generic.List[string]
-# Run archive validation without giving any credentials or network addresses.
+# Independent subprocesses: exit code 2 must never terminate this aggregator.
+$powerShellExe = (Get-Command powershell.exe -ErrorAction Stop).Source
 try {
-  & $verify -DumpPath $selected.Dump -ManifestPath $selected.Manifest -ReportPath $archiveReport
-  $archiveExit = 0
-  if (-not (Test-Path -LiteralPath $archiveReport)) {
-    $archiveExit = 1
-    $errors.Add('Archive diagnostic did not produce its report')
-  }
+  & $powerShellExe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $verify -DumpPath $selected.Dump -ManifestPath $selected.Manifest -ReportPath $archiveReport
+  $archiveExit = $LASTEXITCODE
+  if ($archiveExit -ne 0) { $errors.Add("Archive diagnostic exit status: $archiveExit") }
 } catch {
   $archiveExit = 1
   $errors.Add('Archive diagnostic: ' + $_.Exception.Message)
 }
-# Also check the already-created local restore. Never CREATE, DROP, RESTORE or write SQL.
 try {
-  & $diagnose -ReportPath $localReport
-  $localExit = 0
-  if (-not (Test-Path -LiteralPath $localReport)) {
-    $localExit = 1
-    $errors.Add('Local database diagnostic did not produce its report')
-  }
+  & $powerShellExe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $diagnose -ReportPath $localReport
+  $localExit = $LASTEXITCODE
+  if ($localExit -ne 0) { $errors.Add("Local diagnostic exit status: $localExit") }
 } catch {
   $localExit = 1
   $errors.Add('Local database diagnostic: ' + $_.Exception.Message)
 }
+if (-not (Test-Path -LiteralPath $archiveReport)) { $errors.Add('Archive JSON report missing') }
+if (-not (Test-Path -LiteralPath $localReport)) { $errors.Add('Local JSON report missing') }
 $archiveData = $null
 $localData = $null
 if (Test-Path -LiteralPath $archiveReport) {
