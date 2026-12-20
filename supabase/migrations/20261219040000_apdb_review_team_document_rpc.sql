@@ -1,6 +1,9 @@
 -- APdB 2027 | Association-only review of private institutional team files.
 -- Candidate: validate in disposable PostgreSQL17 before installing in Staging.
 begin;
+-- The isolated baseline provides this exact signature as RETURNS boolean.
+-- Remove it before replacing it with the audited UUID-returning RPC.
+drop function if exists public.review_team_document(uuid,text,text,text);
 create or replace function public.review_team_document(
   p_document_id uuid, p_status text, p_actor text, p_observacion text
 ) returns uuid
