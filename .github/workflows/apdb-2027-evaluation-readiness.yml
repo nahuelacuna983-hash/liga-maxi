@@ -11,6 +11,7 @@ on:
       - 'tools/build-apdb-staging.cjs'
       - 'tools/prepare-apdb-cpanel.ps1'
       - 'tools/verify-apdb-staging-backup-offline.ps1'
+      - 'tools/diagnose-apdb-local-restore.ps1'
       - 'tests/apdb-*.cjs'
       - '.github/workflows/apdb-2027-evaluation-readiness.yml'
   workflow_dispatch:
@@ -42,6 +43,7 @@ jobs:
       - name: Existing offline security, packaging and staging contracts
         run: |
           set -euo pipefail
+          node tests/apdb-local-restore-diagnostic-contract.cjs
           node tests/apdb-backup-offline-precheck-contract.cjs
           node tests/apdb-backup-offline-precheck-behavior.cjs
           node tests/apdb-staging-build.cjs
