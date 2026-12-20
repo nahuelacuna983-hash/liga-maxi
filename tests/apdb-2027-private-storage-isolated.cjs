@@ -155,7 +155,7 @@ async function create(role,organization,team,review){
       assert.equal(signed.status,200,"Scoped signed URL expected "+JSON.stringify(signed.data));
       assert(signed.data.signedURL || signed.data.signedUrl,"Signed URL missing");
       const rawSignedUrl=signed.data.signedURL || signed.data.signedUrl;
-      const relativeSignedPath=String(rawSignedUrl).replace(/^\\/+/, "");
+      const relativeSignedPath=String(rawSignedUrl).replace(new RegExp("^/+"), "");
       const signedUrl=new URL(base+"/storage/v1/"+relativeSignedPath);
       assert.equal(signedUrl.origin,new URL(base).origin,"Signed URL must remain local");
       assert.ok(signedUrl.pathname.startsWith("/storage/v1/object/sign/documentos/"),"Unexpected signed path");
