@@ -16,6 +16,11 @@ for (const field of [
   "historical_20261212_core_catalog_precheck_passed",
   "post_backup_eligibility_events_present",
   "placeholder_roles_are_not_supabase_operational_security",
+  "restored_row_counts",
+  "rls_table_summary_total_enabled",
+  "counts_are_aggregates_only",
+  "SELECT count(*)::bigint FROM ",
+  "supabase_migrations.schema_migrations",
   "$coreFlags[2] -eq 'true'"
 ]) assert.ok(script.includes(field), "missing historical snapshot distinction: " + field);
 assert.ok(!script.includes("$core -eq 'true,true,true,true'"),
