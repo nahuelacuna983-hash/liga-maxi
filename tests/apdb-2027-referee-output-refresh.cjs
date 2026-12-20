@@ -17,7 +17,7 @@ assert.match(refresh,/supabaseClient\.rpc\("apdb_get_referee_eligibility"/);
 assert.match(refresh,/if \(error\)[\s\S]*?return false;/);
 for(const name of ["exportarHabilitadosCsv","descargarListaHabilitadosHtml","descargarControlHabilitadosCanchaHtml","copiarResumenHabilitadosArbitros"]){
  const body=fn(name);
- assert.match(body,/if \(!await validarListadoArbitrosParaEmision\(categoria\)\) return;/);
+ assert.match(body,/if \(!await validarListadoArbitrosParaEmision\(categoria\)\)\s*(?:return;|\{[\s\S]*?return;\s*\})/);
  assert.ok(body.indexOf("validarListadoArbitrosParaEmision")<body.indexOf("calcularHabilitadosCategoria"),name+" must refresh before calculating output");
 }
 console.log("APDB_2027_REFEREE_OUTPUT_REFRESH_OK");

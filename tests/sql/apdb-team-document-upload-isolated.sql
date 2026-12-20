@@ -34,9 +34,11 @@ create table public.team_documents (
 create table storage.objects (
  bucket_id text, name text, owner_id text, metadata jsonb
 );
-create function public.apdb_storage_team_path_allowed(p_path text,p_operation text)
+-- Minimal synthetic equivalent of the private Storage path authorization contract.
+-- The full scope/JWT policy is exercised in separate Supabase HTTP isolated tests.
+create function public.apdb_storage_path_allowed(p_path text,p_operation text)
 returns boolean language sql stable security definer as $$
-  select p_operation in ('create','read') and
+  select p_operation = 'upload' and
     p_path like 'apdb-staging-sintetica/2027/femenino-staging/%' and
     auth.uid() is not null
 $$;

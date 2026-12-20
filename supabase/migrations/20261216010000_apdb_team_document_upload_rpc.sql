@@ -90,7 +90,7 @@ begin
     or v_seg[4] <> v_doc.equipo_id::text
     or v_seg[5] <> v_doc.requirement_id::text
     or v_seg[6] !~ '^[0-9]+-[a-z0-9._-]+$'
-    or not public.apdb_storage_team_path_allowed(p_storage_path,'create') then
+    or not public.apdb_storage_path_allowed(p_storage_path,'upload') then
     raise exception 'ruta documental no autorizada' using errcode = '42501';
   end if;
 

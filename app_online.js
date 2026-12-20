@@ -5889,6 +5889,22 @@ async function subirDocumentoJugadorDelegado(event) {
     return;
   }
 
+  // En el piloto Staging, no subir objetos privados sin una RPC que pueda
+  // verificar permisos y registrar el archivo. Evita archivos huérfanos.
+  if (window.APDB_STAGING === true) {
+    const { data: uploadReady, error: readyError } = await supabaseClient.rpc(
+      "apdb_player_document_upload_ready",
+      { p_document_id: documento.id }
+    );
+    if (readyError || uploadReady !== true) {
+      input.value = "";
+      setStatus(status, readyError
+        ? "Carga de documentos de jugador no habilitada: falta el registro seguro en Staging."
+        : "Tu cuenta no está autorizada para cargar este documento del jugador.", "error");
+      return;
+    }
+  }
+
   input.disabled = true;
   setStatus(status, "Subiendo documento del jugador...", "");
 
@@ -5939,7 +5955,7 @@ async function subirDocumentoJugadorDelegado(event) {
   if (rpcError) {
     input.disabled = false;
     input.value = "";
-    setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}`, "error");
+    setStatus(status, `El archivo subió, pero no se pudo registrar: ${rpcError.message}. No repitas la carga; solicitá conciliación.`, "error");
     return;
   }
 
@@ -8692,9 +8708,13 @@ async function exportarHabilitadosCsv() {
 }
 
 async function descargarListaHabilitadosHtml() {
-  const status = $("asociacion-status");
+  const status = $("habilitados-export-status") || $("asociacion-status");
   const categoria = $("asociacion-categoria")?.value || "categoria";
-  if (!await validarListadoArbitrosParaEmision(categoria)) return;
+  setStatus(status, "Verificando habilitaciones antes de descargar...", "");
+  if (!await validarListadoArbitrosParaEmision(categoria)) {
+    setStatus(status, $("asociacion-status")?.textContent || "No se pudo validar la lista oficial para descargar.", "error");
+    return;
+  }
   const equipoFiltro = $("habilitados-filtro-equipo")?.value || "";
   const partidoFiltro = $("habilitados-filtro-partido")?.value || "";
   const contexto = contextoHabilitadosSeleccionado(categoria);
@@ -8776,10 +8796,25 @@ async function descargarListaHabilitadosHtml() {
     </html>
   `;
 
-  const nombre = descargarInformeHtml(html, `habilitados-arbitros-${categoria}-${contexto.archivo}`);
-  abrirInformeHtml(html);
-  setStatus(status, `Lista de habilitados descargada como ${nombre}.`, "ok");
-  mostrarCartelInforme(`Se descargo ${nombre} en la carpeta Descargas.`);
+  try {
+    // Descarga directa: evita window.open() luego de una RPC asíncrona,
+    // que puede ser bloqueado por el navegador.
+    // Descarga autocontenida: evita depender de helpers fuera del alcance.
+    const nombre = `${slugify(`habilitados-arbitros-${categoria}-${contexto.archivo}`)}.html`;
+    const blobLista = new Blob([html], { type: "text/html;charset=utf-8" });
+    const urlLista = URL.createObjectURL(blobLista);
+    const enlaceLista = document.createElement("a");
+    enlaceLista.href = urlLista;
+    enlaceLista.download = nombre;
+    enlaceLista.style.display = "none";
+    document.body.appendChild(enlaceLista);
+    enlaceLista.click();
+    enlaceLista.remove();
+    window.setTimeout(() => URL.revokeObjectURL(urlLista), 60000);
+    setStatus(status, `Se solicitó descargar ${nombre}. Revisá Descargas o los permisos del navegador.`, "ok");
+  } catch (error) {
+    setStatus(status, `No se pudo iniciar la descarga: ${error.message || "error del navegador"}.`, "error");
+  }
 }
 
 async function descargarControlHabilitadosCanchaHtml() {
@@ -10401,7 +10436,8 @@ function descargarInformeHtml(html, nombreBase) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Liberar la URL después de que el navegador haya iniciado la transferencia.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return nombre;
 }
 

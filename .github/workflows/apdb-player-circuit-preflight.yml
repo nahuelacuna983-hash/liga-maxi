@@ -1,0 +1,70 @@
+name: APdB 2027 player circuit preflight
+on:
+  push:
+    branches:
+      - codex/apdb-player-circuit-preflight-20261219
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  player-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JS syntax
+        run: node --check app_online.js
+      - name: Prevent orphan player file upload
+        run: node tests/apdb-player-document-preflight-contract.cjs
+      - name: Existing team-upload guard regression
+        run: node tests/apdb-team-document-upload-contract.cjs
+      - name: Referee list HTML download regression
+        run: node tests/apdb-referee-list-download-contract.cjs
+      - name: PostgreSQL 17 isolated roster and private Storage RPC
+        run: |
+          docker run -d --rm --name apdb-pg17-player -e POSTGRES_PASSWORD=synthetic_only postgres:17
+          for i in $(seq 1 40); do
+            docker exec apdb-pg17-player pg_isready -U postgres -d postgres && break
+            sleep 2
+          done
+          node - <<'NODE'
+          const fs=require('node:fs');
+          for (const [name,migration,output] of [
+            ['tests/sql/apdb-team-document-upload-isolated.sql','supabase/migrations/20261216010000_apdb_team_document_upload_rpc.sql','/tmp/apdb-team-base.sql'],
+            ['tests/sql/apdb-player-circuit-isolated.sql','supabase/migrations/20261219020000_apdb_player_onboarding_rpc_candidate.sql','/tmp/apdb-player-acceptance.sql']
+          ]) {
+            const s=fs.readFileSync(name,'utf8');
+            const mark='\\i '+migration;
+            if(!s.includes(mark))throw Error('Migration include marker absent: '+mark);
+            fs.writeFileSync(output,s.replace(mark,()=>fs.readFileSync(migration,'utf8')));
+          }
+          NODE
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-base.sql
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-player-acceptance.sql
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const path='tests/sql/apdb-review-player-document-isolated.sql';
+          const migration='supabase/migrations/20261219030000_apdb_review_player_document_rpc.sql';
+          const input=fs.readFileSync(path,'utf8');
+          const marker='\\i '+migration;
+          if(!input.includes(marker))throw Error('review migration marker missing');
+          fs.writeFileSync('/tmp/apdb-review-acceptance.sql',input.replace(marker,()=>fs.readFileSync(migration,'utf8')));
+          NODE
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-review-acceptance.sql
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const path='tests/sql/apdb-review-team-document-isolated.sql';
+          const migration='supabase/migrations/20261219040000_apdb_review_team_document_rpc.sql';
+          const input=fs.readFileSync(path,'utf8');
+          const marker='\\i '+migration;
+          if(!input.includes(marker))throw Error('team review migration marker missing');
+          fs.writeFileSync('/tmp/apdb-team-review-acceptance.sql',input.replace(marker,()=>fs.readFileSync(migration,'utf8')));
+          NODE
+          docker exec -i apdb-pg17-player psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /tmp/apdb-team-review-acceptance.sql
+      - name: Diff check
+        run: git diff --check HEAD~2 HEAD

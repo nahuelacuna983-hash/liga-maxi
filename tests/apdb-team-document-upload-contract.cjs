@@ -18,7 +18,7 @@ assert.match(sql, /auth\.uid\(\) is null/);
 assert.match(sql, /u\.active/);
 assert.match(sql, /p\.can_load_documents/);
 assert.match(sql, /p\.equipo_id = v_doc\.equipo_id/);
-assert.match(sql, /apdb_storage_team_path_allowed\(p_storage_path,'create'\)/);
+assert.match(sql, /apdb_storage_path_allowed\(p_storage_path,'upload'\)/);
 assert.match(sql, /from storage\.objects/);
 assert.match(sql, /owner_id = auth\.uid\(\)::text/);
 assert.match(sql, /metadata->>'mimetype'/);
