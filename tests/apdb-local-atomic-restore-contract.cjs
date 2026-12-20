@@ -11,6 +11,9 @@ for (const required of [
   "'--no-owner'", "'--no-acl'", "Password LOCAL", "-AsSecureString",
   "RESTORE_EXIT_CODE", "RESTORE_LOG", "$env:PGPASSWORD = $oldPass",
   "EXCLUDED_SCHEMA_CREATION", "--use-list=$catalogList",
+  "EnableLocalRoleBootstrap", "NOT datistemplate", "LOCAL_ROLE_BOOTSTRAP",
+  "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+  "$roleSql.Add('BEGIN;')", "$roleSql.Add('COMMIT;')",
   "($tableCount -join '').Trim() -ne '0'"
 ]) assert.ok(script.includes(required), "missing local atomic restore guard: " + required);
 assert.ok([...script].every(c => c.charCodeAt(0) < 128), "PS5 transport must remain ASCII");
