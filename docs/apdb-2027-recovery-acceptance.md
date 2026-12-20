@@ -19,6 +19,39 @@ La inspección de Staging del 20/12/2026 observó (solo recuentos):
 documentales, 1 bucket privado y 2 objetos Storage. Son datos **de ese
 momento**, no un valor fijo para todos los respaldos, ni prueba de integridad.
 
+## Avance probado el 20/12/2026
+
+Un restore autentico del dump del 12/12 en la copia **local descartable**
+finalizo con `RESTORE_EXIT_CODE: 0`; luego se verificaron 29 tablas public,
+27 auth, 10 storage y 1 supabase_migrations: **67 tablas**. Las tres
+tablas clave anteriores al 12/12 estan presentes. `public.apdb_player_eligibility_events`
+no corresponde al dump antiguo y su ausencia NO invalida ese restore.
+Los roles locales fueron creados como placeholders NOLOGIN y no son prueba
+de seguridad operativa. Quedan sin probar los bytes privados y permisos.
+
+Una consulta read-only a Staging confirma posteriormente 30 tablas public,
+27 auth, 10 storage, 3 usuarios Auth, 1 jugador, 1 evento eligibility,
+2 metadatos de objetos privados y 22 registros de migraciones.
+Por tanto **el dump del 12/12 esta desactualizado**, aunque se haya restaurado.
+
+## Paso siguiente: crear y verificar un respaldo actualizado (solo Staging)
+
+Desde la raiz del repositorio con el codigo del PR #46 actualizado,
+ejecutar en Windows PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run-apdb-staging-fresh-backup.ps1
+```
+
+Este script requiere la clave de la **base de Staging autorizada**, no la
+local; la solicita ocultandola. Ejecuta solo `pg_dump` sobre el host fijo
+`db.wffvmthdmmjwspnozyrv.supabase.co`, conserva los archivos anteriores,
+prepara manifiesto y catalogo, y verifica SHA256/bytes/esquemas en un nuevo
+JSON local. NO captura los **bytes de los archivos privados** de Storage;
+no subir el dump, manifest ni logs con datos a GitHub ni a este chat.
+El resultado sigue **NO-GO operativo** hasta la restauracion aislada del
+nuevo dump, equivalencia de roles/ACL y recuperacion real de Storage.
+
 ## Etapa A — comprobar el archivo sin tocar ninguna base
 
 En Windows PowerShell (PostgreSQL 17 `pg_restore` disponible en PATH),
