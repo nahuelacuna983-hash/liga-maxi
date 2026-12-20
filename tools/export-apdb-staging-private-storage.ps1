@@ -70,6 +70,19 @@ try {
   $folder = Join-Path $BackupDirectory ('apdb-private-storage-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff'))
   if (Test-Path -LiteralPath $folder) { throw 'REFUSED: destination already exists' }
   New-Item -ItemType Directory -Path $folder | Out-Null
+  # Restrict the sensitive backup folder to the invoking Windows account.
+  $identityUser = [Security.Principal.WindowsIdentity]::GetCurrent().User
+  $acl = New-Object Security.AccessControl.DirectorySecurity
+  $acl.SetAccessRuleProtection($true,$false)
+  $inherit = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor
+    [Security.AccessControl.InheritanceFlags]::ObjectInherit
+  $rule = New-Object Security.AccessControl.FileSystemAccessRule(
+    $identityUser,[Security.AccessControl.FileSystemRights]::FullControl,
+    $inherit,[Security.AccessControl.PropagationFlags]::None,
+    [Security.AccessControl.AccessControlType]::Allow)
+  $acl.AddAccessRule($rule)
+  [IO.Directory]::SetAccessControl($folder,$acl)
+  Write-Output 'PRIVATE_STORAGE_FOLDER_ACL: restricted to current Windows user'
   $evidence = @()
   $index = 0
   foreach ($obj in $objects) {
