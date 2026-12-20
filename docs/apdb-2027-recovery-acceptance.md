@@ -65,6 +65,31 @@ parcial o un `pg_restore --list` exitoso como restauración probada.
    resultado; ensayar un rollback **real** sobre la copia local. El rollback
    transaccional sintético del CI no equivale a restauración operativa.
 
+## Bloque único disponible (recomendado)
+
+Para evitar ejecutar dos diagnósticos separados, desde PowerShell situado en el
+repositorio actualizado a la rama candidata del PR #46, usar **una sola orden**:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run-apdb-recovery-one-block.ps1
+```
+
+El comando selecciona el dump más reciente que tenga manifiesto del mismo
+nombre en `Documents\APDB-2027-Backup`, no pide claves ni accede a servicios
+remotos y genera **tres archivos JSON** allí: precheck de archivo, diagnóstico
+de la base local `127.0.0.1:5433/apdb_2027_restore_test` y resumen
+consolidado. Si no existe la base o no se cumplen los controles, registra
+NO-GO. Si ambas comprobaciones pasan, **sigue NO-GO para recuperación
+operativa** hasta completar permisos Auth/ACL, bytes privados de Storage y
+pruebas de acceso reales. No ejecuta `pg_restore`, no elimina objetos ni
+intenta corregir automáticamente la base local.
+
+Esta orden **requiere que la copia local del repositorio tenga el script**
+`tools/run-apdb-recovery-one-block.ps1`. Si no está, actualizar el
+repositorio a la rama candidata de manera controlada; no ejecutar scripts
+descargados de enlaces desconocidos. El diagnóstico no certifica la
+restauración completa por sí solo.
+
 ## Diagnóstico de la restauración local existente (sin modificarla)
 
 Si ya existe la base descartable `apdb_2027_restore_test` en PostgreSQL
