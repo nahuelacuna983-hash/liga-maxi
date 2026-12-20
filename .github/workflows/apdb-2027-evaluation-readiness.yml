@@ -16,6 +16,7 @@ on:
       - 'tools/restore-apdb-local-atomic.ps1'
       - 'tools/run-apdb-staging-fresh-backup.ps1'
       - 'tools/create-apdb-current-local-db.ps1'
+      - 'tools/run-apdb-current-recovery-evaluation.ps1'
       - 'tests/apdb-*.cjs'
       - '.github/workflows/apdb-2027-evaluation-readiness.yml'
   workflow_dispatch:
@@ -41,6 +42,7 @@ jobs:
             'tools/diagnose-apdb-local-restore.ps1',
             'tools/restore-apdb-local-atomic.ps1',
             'tools/create-apdb-current-local-db.ps1',
+            'tools/run-apdb-current-recovery-evaluation.ps1',
             'tools/run-apdb-staging-fresh-backup.ps1',
             'tools/run-apdb-recovery-one-block.ps1',
             'tools/apdb-staging-backup-local.ps1'
@@ -72,6 +74,7 @@ jobs:
           node tests/apdb-local-atomic-restore-contract.cjs
           node tests/apdb-fresh-staging-backup-contract.cjs
           node tests/apdb-current-local-db-contract.cjs
+          node tests/apdb-current-recovery-single-run-contract.cjs
           node tests/apdb-recovery-one-block-contract.cjs
           node tests/apdb-local-restore-diagnostic-contract.cjs
           node tests/apdb-backup-offline-precheck-contract.cjs
