@@ -52,6 +52,40 @@ no subir el dump, manifest ni logs con datos a GitHub ni a este chat.
 El resultado sigue **NO-GO operativo** hasta la restauracion aislada del
 nuevo dump, equivalencia de roles/ACL y recuperacion real de Storage.
 
+## Restaurar el respaldo actualizado en OTRA base local (sin pisar la de 12/12)
+
+Solo despues de generar un respaldo actualizado valido y confirmado, crear
+una segunda base descartable en **127.0.0.1:5433**:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\create-apdb-current-local-db.ps1
+```
+
+Este paso CREA UNICAMENTE la base `apdb_2027_current_restore_test`,
+si el cluster local contiene solo `postgres` y la copia historica
+`apdb_2027_restore_test`, y el segundo nombre no existe. **No tocar ni borrar
+la copia de 12/12**. La base nueva queda creada incluso si una
+restauracion posterior falla; si falla, revisar el log, NO borrar ni
+recrear automaticamente.
+
+Ejecutar `restore-apdb-local-atomic.ps1` con
+`-TargetDatabase apdb_2027_current_restore_test` y
+`-ArchiveBaseName apdb-staging-AAAAMMDD-HHMMSS` del nuevo respaldo
+(aplicar exclusivamente el nombre verificado, sin extension).
+Mantener `-EnableLocalRoleBootstrap` DESACTIVADO salvo decision
+explicita y justificada; los roles locales ya fueron preparados
+para la copia historica. El restore es atomico y requiere que la
+segunda base este vacia. Si el dump tiene dependencias nuevas
+de Supabase, registrar el primer error; no ignorarlo ni saltar
+arbitrariamente entradas del catalogo.
+
+Finalmente ejecutar `diagnose-apdb-local-restore.ps1` con
+`-Database apdb_2027_current_restore_test` y un `-ReportPath`
+nuevo. El informe separa `current_core_catalog_precheck_passed`,
+recuentos de filas y metadatos RLS. Aun pasando el diagnostico,
+**Auth real, ACL y los bytes Storage siguen NO-GO** hasta recuperacion
+y pruebas independientes en entorno aislado.
+
 ## Etapa A — comprobar el archivo sin tocar ninguna base
 
 En Windows PowerShell (PostgreSQL 17 `pg_restore` disponible en PATH),
