@@ -60,7 +60,13 @@ try {
   }
   $core = ReadScalar "SELECT (to_regclass('public.team_players') IS NOT NULL)::text || ',' || (to_regclass('auth.users') IS NOT NULL)::text || ',' || (to_regclass('storage.objects') IS NOT NULL)::text || ',' || (to_regclass('public.apdb_player_eligibility_events') IS NOT NULL)::text"
   $roles = ReadScalar "SELECT count(*)::text FROM pg_roles WHERE rolname IN ('anon','authenticated','authenticator','service_role','supabase_auth_admin','supabase_storage_admin')"
-  $verified = ($objects['public'] -gt 0 -and $objects['auth'] -gt 0 -and $objects['storage'] -gt 0 -and $core -eq 'true,true,true,true')
+  $coreFlags = @($core -split ',')
+  $historicalCorePresent = ($coreFlags.Count -eq 4 -and
+    $coreFlags[0] -eq 'true' -and $coreFlags[1] -eq 'true' -and $coreFlags[2] -eq 'true')
+  # Eligibility events were introduced after the known 2026-12-12 archive.
+  $verified = ($objects['public'] -gt 0 -and $objects['auth'] -gt 0 -and
+    $objects['storage'] -gt 0 -and $objects['supabase_migrations'] -gt 0 -and
+    $historicalCorePresent)
   $report = [ordered]@{
     project = 'APdB 2027'
     mode = 'LOCAL_CATALOG_READ_ONLY'
@@ -71,8 +77,14 @@ try {
     core_tables_exist = $core
     expected_managed_roles_found = [int]$roles
     core_catalog_precheck_passed = [bool]$verified
+    historical_20261212_core_catalog_precheck_passed = [bool]$verified
+    post_backup_eligibility_events_present = ($coreFlags.Count -eq 4 -and $coreFlags[3] -eq 'true')
+    placeholder_roles_are_not_supabase_operational_security = $true
     verdict = 'NO_GO_RESTORE_AND_MANAGED_SECURITY_NOT_CERTIFIED'
-    limitations = @('Does not test ACL equivalence, Auth sessions, Storage bytes or rollback',
+    limitations = @('Historical schema presence is checked against the December 12 dump, not current Staging',
+      'Missing eligibility_events is expected in the older archive and does not prove restoration failure',
+      'Local NOLOGIN bootstrap roles do not reproduce managed Supabase privileges',
+      'Does not test ACL equivalence, Auth sessions, Storage bytes or rollback',
       'A nonempty catalog does not prove data integrity or functional Supabase restore')
   }
   $dir = Split-Path -Parent ([System.IO.Path]::GetFullPath($ReportPath))
@@ -80,7 +92,8 @@ try {
   $json = $report | ConvertTo-Json -Depth 8
   [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($ReportPath),$json,(New-Object System.Text.UTF8Encoding($false)))
   Write-Output "LOCAL_RESTORE_DIAGNOSIS_WRITTEN: $ReportPath"
-  Write-Output "CORE_CATALOG_PRECHECK: $verified"
+  Write-Output "HISTORICAL_20261212_CORE_CATALOG_PRECHECK: $verified"
+  Write-Output "POST_BACKUP_ELIGIBILITY_EVENTS_PRESENT: $($report.post_backup_eligibility_events_present)"
   Write-Output "TABLES: public=$($objects['public']) auth=$($objects['auth']) storage=$($objects['storage'])"
   Write-Output "VERDICT: $($report.verdict)"
   if (-not $verified) { exit 2 }
