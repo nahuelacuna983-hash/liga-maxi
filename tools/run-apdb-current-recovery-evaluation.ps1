@@ -28,7 +28,7 @@ $psExe = (Get-Command powershell.exe -ErrorAction Stop).Source
 $before = @(Get-ChildItem -LiteralPath $BackupDirectory -Filter 'apdb-staging-*.dump' -File |
   ForEach-Object { $_.FullName })
 Write-Output 'PHASE_1: authorized STAGING-ONLY fresh pg_dump + integrity verification'
-& $psExe -NoProfile -NonInteractive:$false -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'run-apdb-staging-fresh-backup.ps1') -BackupDirectory $BackupDirectory
+& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'run-apdb-staging-fresh-backup.ps1') -BackupDirectory $BackupDirectory
 if ($LASTEXITCODE -ne 0) { throw 'PHASE_1_FAILED: fresh Staging backup or integrity precheck' }
 $new = @(Get-ChildItem -LiteralPath $BackupDirectory -Filter 'apdb-staging-*.dump' -File |
   Where-Object { $before -notcontains $_.FullName })
@@ -43,14 +43,14 @@ if ($data.archive_integrity_precheck_passed -ne $true) {
   throw 'REFUSED: new dump did not pass integrity verification'
 }
 Write-Output 'PHASE_2: create second local disposable database (NOT historic DB)'
-& $psExe -NoProfile -NonInteractive:$false -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'create-apdb-current-local-db.ps1')
+& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'create-apdb-current-local-db.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'PHASE_2_FAILED: refuse restore without dedicated new local DB' }
 Write-Output 'PHASE_3: atomic restore of new snapshot into second local database'
-& $psExe -NoProfile -NonInteractive:$false -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restore-apdb-local-atomic.ps1') -BackupDirectory $BackupDirectory -ArchiveBaseName $base -TargetDatabase 'apdb_2027_current_restore_test'
+& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'restore-apdb-local-atomic.ps1') -BackupDirectory $BackupDirectory -ArchiveBaseName $base -TargetDatabase 'apdb_2027_current_restore_test'
 if ($LASTEXITCODE -ne 0) { throw 'PHASE_3_FAILED: see local pg_restore log; do NOT overwrite database' }
 Write-Output 'PHASE_4: read-only table, row count and RLS metadata verification'
 $report = Join-Path $BackupDirectory ('apdb-current-verified-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.json')
-& $psExe -NoProfile -NonInteractive:$false -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'diagnose-apdb-local-restore.ps1') -Database 'apdb_2027_current_restore_test' -ReportPath $report
+& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'diagnose-apdb-local-restore.ps1') -Database 'apdb_2027_current_restore_test' -ReportPath $report
 if ($LASTEXITCODE -ne 0) { throw 'PHASE_4_FAILED: restored content check failed; inspect local JSON report' }
 Write-Output "CURRENT_SNAPSHOT_RESTORE_REPORT: $report"
 Write-Output 'SQL_RESTORE_PRECHECK_COMPLETE: yes'
