@@ -1,3 +1,15 @@
+> **Actualizacion de preentrega 20/12/2026:** para la decision consolidada,
+> usar `docs/apdb-2027-acta-preentrega-institucional-20261220.md` y el
+> validador `tools/apdb-delivery-readiness.cjs` (formato v2). El CI
+> [50695509965](https://github.com/nahuelacuna983-hash/liga-maxi/actions/runs/50695509965)
+> aprobo las tres etapas sobre `a3e7f17b8c7a3c97f46d050cc88199c786f47d9c`.
+> Toda frase historica de este documento sobre "pendiente de CI"
+> se refiere a ejecuciones anteriores, no invalida aquel run.
+> Verificar siempre el CI del SHA **actual** antes de entregar.
+> Los dos archivos privados autenticos YA fueron descargados,
+> restaurados y releidos en copias binarias locales; **no** se probo
+> su importacion a un servicio Supabase Storage independiente.
+
 ## Estado consolidado tras la recuperacion real y prueba de lectura aislada (20/12/2026)
 
 **Evidencia autentica entregada por operador:** nuevo dump de Staging
