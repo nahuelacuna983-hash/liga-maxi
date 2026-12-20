@@ -57,6 +57,8 @@ try {
     $ErrorActionPreference = $oldPreference
   }
   if ($failedExit -eq 0) { throw 'Tampered source must fail' }
+  # The expected nonzero child process exit must not leak into this successful test.
+  $global:LASTEXITCODE = 0
   Write-Output 'APDB_PRIVATE_STORAGE_REPLAY_WINPS_BEHAVIOR_OK'
 } finally {
   if (Test-Path -LiteralPath $root) {
