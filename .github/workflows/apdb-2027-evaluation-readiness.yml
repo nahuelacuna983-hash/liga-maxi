@@ -18,6 +18,7 @@ on:
       - 'tools/create-apdb-current-local-db.ps1'
       - 'tools/run-apdb-current-recovery-evaluation.ps1'
       - 'tools/export-apdb-staging-private-storage.ps1'
+      - 'tools/verify-apdb-private-storage-recovery.ps1'
       - 'tests/apdb-*.cjs'
       - '.github/workflows/apdb-2027-evaluation-readiness.yml'
   workflow_dispatch:
@@ -45,6 +46,7 @@ jobs:
             'tools/create-apdb-current-local-db.ps1',
             'tools/run-apdb-current-recovery-evaluation.ps1',
             'tools/export-apdb-staging-private-storage.ps1',
+            'tools/verify-apdb-private-storage-recovery.ps1',
             'tools/run-apdb-staging-fresh-backup.ps1',
             'tools/run-apdb-recovery-one-block.ps1',
             'tools/apdb-staging-backup-local.ps1'
@@ -78,6 +80,7 @@ jobs:
           node tests/apdb-current-local-db-contract.cjs
           node tests/apdb-current-recovery-single-run-contract.cjs
           node tests/apdb-private-storage-export-contract.cjs
+          node tests/apdb-private-storage-recovery-contract.cjs
           node tests/apdb-recovery-one-block-contract.cjs
           node tests/apdb-local-restore-diagnostic-contract.cjs
           node tests/apdb-backup-offline-precheck-contract.cjs
