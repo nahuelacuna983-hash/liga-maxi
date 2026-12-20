@@ -37,7 +37,7 @@ try {
   # PowerShell 5.1: interpolate options before building the native-argument array.
   # Inline concatenations in an array can become separate CLI arguments.
   $connection = @(
-    '--no-psqlrc', '--no-password', '--set=ON_ERROR_STOP=1',
+    '--no-psqlrc', '--set=ON_ERROR_STOP=1',
     '--tuples-only', '--no-align', '--username=postgres',
     "--host=$HostName", "--port=$Port", "--dbname=$Database"
   )
