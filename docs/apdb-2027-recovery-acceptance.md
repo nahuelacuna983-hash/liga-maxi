@@ -1,0 +1,78 @@
+# APdB 2027 — recuperación verificable antes de publicación
+
+**Estado:** NO-GO hasta completar esta aceptación. **Alcance:** únicamente el
+proyecto Staging `wffvmthdmmjwspnozyrv` y una restauración **descartable local**.
+No ejecutar migraciones, despliegues o reparaciones de permisos sobre el servicio
+alojado como parte de este procedimiento.
+
+## Evidencia de origen y límites del respaldo disponible
+
+El script `tools/apdb-staging-backup-local.ps1` usa `pg_dump` 17, formato
+custom, esquemas `public`, `auth`, `storage` y `supabase_migrations`,
+**con `--no-owner --no-acl`**. Por diseño, su archivo no puede certificar
+restitución de propietarios ni ACL. Los registros `storage.objects` son
+**metadatos**: sus archivos privados necesitan un respaldo separado del
+contenido binario; jamás subirlos a GitHub ni compartir URLs firmadas.
+
+La inspección de Staging del 20/12/2026 observó (solo recuentos):
+3 usuarios Auth, 1 jugador, 1 evento de habilitación, 2 requisitos
+documentales, 1 bucket privado y 2 objetos Storage. Son datos **de ese
+momento**, no un valor fijo para todos los respaldos, ni prueba de integridad.
+
+## Etapa A — comprobar el archivo sin tocar ninguna base
+
+En Windows PowerShell (PostgreSQL 17 `pg_restore` disponible en PATH),
+desde la raíz del repositorio, usando las rutas **reales del operador**
+y sin revelar credenciales:
+
+```powershell
+.\tools\verify-apdb-staging-backup-offline.ps1 `
+  -DumpPath 'C:\Users\<usuario>\Documents\APDB-2027-Backup\apdb-staging-20261212-200352.dump' `
+  -ManifestPath 'C:\Users\<usuario>\Documents\APDB-2027-Backup\apdb-staging-20261212-200352.manifest.txt' `
+  -ReportPath 'C:\Users\<usuario>\Documents\APDB-2027-Backup\precheck-20261212.json'
+```
+
+El verificador NO se conecta a Postgres, no modifica respaldos, no sobrescribe
+el informe, comprueba SHA-256, bytes, identidad declarada y entradas de datos
+del catálogo. `archive_integrity_precheck_passed=true` **solo** significa
+que este precheck del archivo fue superado. Su verdict sigue siendo
+`NO_GO_OPERATIONAL_RECOVERY_NOT_CERTIFIED` hasta las pruebas posteriores.
+Si faltan hash/bytes/esquemas, sale con error; **no** interpretar una salida
+parcial o un `pg_restore --list` exitoso como restauración probada.
+
+## Etapa B — restauración real aislada (pendiente)
+
+1. Confirmar la instancia local descartable, `127.0.0.1:5433` y una base
+   creada exclusivamente para prueba. **Comprobar destino antes de ejecutar**
+   comandos destructivos; nunca usar hostname remoto ni producción.
+2. Restaurar en una instancia local preparada con extensiones y roles
+   compatibles con Supabase. Guardar el log completo, exit status y conteo
+   de errores del restore. Un restore con errores de permisos, objetos
+   omitidos o tablas vacías es NO-GO; no maquillar errores con `--exit-on-error`
+   desactivado ni eliminar objetos solo para lograr un resultado limpio.
+3. Comparar objetos y recuentos coherentes con el **momento de captura**
+   del respaldo: `public`, `auth`, `storage`, migraciones, triggers
+   y funciones. El conteo cero de tablas visto en una restauración local
+   previa constituye un **fallo no resuelto**, no evidencia de backup vacío.
+4. Ejecutar las consultas de solo lectura
+   `tests/security/apdb_restored_managed_acl_readonly.sql` **solo sobre
+   esa instancia local**. Verificar roles gestionados, owners, permisos
+   efectivos, RLS y funciones. No trasladar privilegios de Staging a ciegas.
+5. Recuperar en un Storage **aislado** los bytes privados por una exportación
+   autorizada; cotejar inventario y hash del contenido, probar lectura con
+   identidad habilitada y rechazo con identidad ajena.
+6. Repetir lectura tras reinicio del entorno descartable y documentar
+   resultado; ensayar un rollback **real** sobre la copia local. El rollback
+   transaccional sintético del CI no equivale a restauración operativa.
+
+## Etapa C — autorización de aceptación
+
+El GO requiere **todas** estas evidencias: integridad de archivo;
+restore local íntegro y sin errores no explicados; Auth funcional;
+roles/owners/ACL compatibles; Storage privado recuperado con bytes;
+pruebas negativas por equipo/rol y sesión; logs y rollback examinados;
+pruebas de la URL protegida y aprobación separada de publicación.
+
+Si cualquier evidencia falta, registrar NO-GO y continuar trabajo en rama
+candidata. Nunca modificar `main`, producción, temporada 2026 ni la URL
+pública existente para resolver este bloqueo.
