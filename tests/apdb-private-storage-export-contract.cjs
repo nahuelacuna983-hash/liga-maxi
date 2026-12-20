@@ -6,7 +6,7 @@ const s=fs.readFileSync(path.join(__dirname,"../tools/export-apdb-staging-privat
 for(const expected of [
   "wffvmthdmmjwspnozyrv","apdb_2027_current_restore_test",
   "storage.objects o JOIN storage.buckets b","b.public=false",
-  "expected exactly 2 private objects","-AsSecureString",
+  "expected 2 private objects","-AsSecureString",
   "Legacy SERVICE_ROLE KEY of STAGING", "claims.role -ne 'service_role'",
   "storage/v1/object/authenticated/", "Invoke-WebRequest",
   "-MaximumRedirection 0", "Get-FileHash", "SHA256",
