@@ -66,11 +66,12 @@ if ($manifestText -notmatch 'Project:\s*APdB 2027 Staging ONLY' -or
   $issues.Add('Manifest does not identify the approved staging source')
 }
 if ($rows.Count -eq 0) { $issues.Add('Archive catalog contains no recognized entries') }
+$requiredCatalogPresent = $true
 foreach ($schema in $schemas) {
-  if ($schemaHits[$schema] -eq 0) { $issues.Add("Missing catalog entries for schema: $schema") }
+  if ($schemaHits[$schema] -eq 0) { $requiredCatalogPresent = $false; $issues.Add("Missing catalog entries for schema: $schema") }
 }
 foreach ($schema in @('public','auth','storage')) {
-  if ($dataHits[$schema] -eq 0) { $issues.Add("No TABLE DATA entries for schema: $schema") }
+  if ($dataHits[$schema] -eq 0) { $requiredCatalogPresent = $false; $issues.Add("No TABLE DATA entries for schema: $schema") }
 }
 if ($manifestText -match '(?i)Storage object bytes require a separate') {
   $issues.Add('Original backup manifest explicitly excludes Storage object bytes')
@@ -81,11 +82,13 @@ if ($storage) { $issues.Add('Storage evidence supplied but its object inventory,
 # --no-owner and --no-acl are used by the official staging-only dump creator.
 $issues.Add('Role/owner/ACL recovery not established by this dump verifier')
 $issues.Add('Database/Auth/Storage operational restore has not been performed or verified')
+$archivePrecheckPassed = ($actualHash -eq $expectedHash -and $null -ne $expectedBytes -and $actualBytes -eq $expectedBytes -and $rows.Count -gt 0 -and $requiredCatalogPresent -and $manifestText -match 'Project:\s*APdB 2027 Staging ONLY' -and $manifestText -match 'Host:\s*db\.wffvmthdmmjwspnozyrv\.supabase\.co')
 $report = [ordered]@{
   project = 'APdB 2027 Staging'
   checked_utc = (Get-Date).ToUniversalTime().ToString('o')
   mode = 'OFFLINE_READ_ONLY'
   verdict = 'NO_GO_OPERATIONAL_RECOVERY_NOT_CERTIFIED'
+  archive_integrity_precheck_passed = [bool]$archivePrecheckPassed
   archive_sha256_matches_manifest = ($actualHash -eq $expectedHash)
   archive_bytes_match_manifest = ($null -ne $expectedBytes -and $actualBytes -eq $expectedBytes)
   archive_bytes = $actualBytes
@@ -102,4 +105,4 @@ Write-Output "APDB_BACKUP_OFFLINE_PRECHECK_WRITTEN: $reportFull"
 Write-Output "VERDICT: $($report.verdict)"
 Write-Output "SHA256_MATCH: $($report.archive_sha256_matches_manifest)"
 Write-Output "TABLE_DATA_ENTRIES: $($dataHits['public']) public, $($dataHits['auth']) auth, $($dataHits['storage']) storage"
-if ($actualHash -ne $expectedHash -or $rows.Count -eq 0) { exit 2 }
+if (-not $archivePrecheckPassed) { exit 2 }
