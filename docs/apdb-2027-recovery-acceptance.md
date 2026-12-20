@@ -65,6 +65,26 @@ parcial o un `pg_restore --list` exitoso como restauración probada.
    resultado; ensayar un rollback **real** sobre la copia local. El rollback
    transaccional sintético del CI no equivale a restauración operativa.
 
+## Diagnóstico de la restauración local existente (sin modificarla)
+
+Si ya existe la base descartable `apdb_2027_restore_test` en PostgreSQL
+17 puerto **5433**, NO volver a restaurar a ciegas. Ejecutar desde la raíz
+del repositorio, en PowerShell, un solo comando:
+
+```powershell
+.\tools\diagnose-apdb-local-restore.ps1 -ReportPath "$env:USERPROFILE\Documents\APDB-2027-Backup\diagnostico-local.json"
+```
+
+**El informe no se sobrescribe**: cambiar el nombre del reporte si ya existe.
+Este comando solo consulta catálogos del servidor local, no necesita acceso a
+Staging ni descarga datos personales. Devuelve código 2 si faltan esquemas u
+objetos clave y mantiene dictamen `NO_GO_RESTORE_AND_MANAGED_SECURITY_NOT_CERTIFIED`
+aun cuando todos estén presentes. Si no se puede conectar, no se genera
+una certificación. Nunca usar este script contra un servidor alojado.
+
+La comparación con el dump capturado (etapa A), el log real del restore,
+los roles/ACL y los bytes privados continúa siendo obligatoria.
+
 ## Etapa C — autorización de aceptación
 
 El GO requiere **todas** estas evidencias: integridad de archivo;
