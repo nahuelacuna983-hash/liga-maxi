@@ -172,7 +172,7 @@ begin
      or v_path[6]<>d.player_id::text
      or v_path[7]<>d.requirement_id::text
      or v_path[8] !~ '^[0-9]+-[a-z0-9._-]+$'
-     or not public.apdb_storage_team_path_allowed(p_storage_path,'create') then
+     or not public.apdb_storage_path_allowed(p_storage_path,'upload') then
     raise exception 'ruta privada no autorizada' using errcode='42501';
   end if;
   select * into v_obj from storage.objects
