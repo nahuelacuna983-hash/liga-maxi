@@ -22,7 +22,7 @@ $secret = $null
 $pointer = [IntPtr]::Zero
 # Prompt only for the LOCAL postgres account. Never echo, persist or upload this value.
 try {
-  $secret = Read-Host 'Contraseña LOCAL de PostgreSQL 17 (usuario postgres; no es la de Supabase)' -AsSecureString
+  $secret = Read-Host 'Password LOCAL de PostgreSQL 17 (usuario postgres; NO usar la de Supabase)' -AsSecureString
   $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
   $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
 } finally {
