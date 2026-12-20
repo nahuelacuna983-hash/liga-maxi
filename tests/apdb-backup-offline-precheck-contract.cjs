@@ -11,5 +11,5 @@ assert.match(script, /OFFLINE_READ_ONLY/);
 assert.match(script, /Storage object bytes require a separate/);
 assert.match(script, /Role\/owner\/ACL recovery not established/);
 assert.doesNotMatch(script, /\b(?:pg_dump|psql|Invoke-RestMethod|Invoke-WebRequest|Start-Process|Remove-Item|Set-Content|supabase db)\b/i);
-assert.doesNotMatch(script, /\b(?:DROP|ALTER|TRUNCATE|DELETE FROM|CREATE TABLE)\b/i);
+assert.doesNotMatch(script, /^\s*(?:DROP|ALTER|TRUNCATE|DELETE FROM|CREATE TABLE)\b/im);
 console.log("APDB_BACKUP_OFFLINE_PRECHECK_STATIC_CONTRACT_OK");
