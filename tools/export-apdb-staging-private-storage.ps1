@@ -39,10 +39,19 @@ try {
   $query = "SELECT COALESCE(json_agg(json_build_object('bucket',o.bucket_id,'name',o.name,'expected_bytes',o.metadata->>'size') ORDER BY o.id),'[]'::json)::text FROM storage.objects o JOIN storage.buckets b ON b.id=o.bucket_id WHERE b.public=false"
   $raw = @(& $psql @dbArgs "--command=$query" 2>&1)
   if ($LASTEXITCODE -ne 0) { throw 'REFUSED: cannot read private Storage inventory from local restored DB' }
-  $objects = @(($raw -join '').Trim() | ConvertFrom-Json)
-  if ($objects.Count -ne 2) {
-    throw ("REFUSED: expected exactly 2 private objects in restored snapshot, found " + $objects.Count)
+  # Windows PowerShell 5.1 may return a JSON array as ONE pipeline item.
+  # Enumerate the decoded array explicitly to avoid a false count of 1.
+  $decoded = ConvertFrom-Json -InputObject (($raw -join '').Trim())
+  $objects = New-Object System.Collections.ArrayList
+  foreach ($entry in $decoded) { [void]$objects.Add($entry) }
+  $rowCountRaw = @(& $psql @dbArgs "--command=SELECT count(*) FROM storage.objects o JOIN storage.buckets b ON b.id=o.bucket_id WHERE b.public=false" 2>&1)
+  if ($LASTEXITCODE -ne 0) { throw 'REFUSED: local private object count query failed' }
+  $rowCount = ($rowCountRaw -join '').Trim()
+  if ($rowCount -ne '2' -or $objects.Count -ne 2) {
+    throw ("REFUSED: expected 2 private objects; SQL count " + $rowCount +
+      ", decoded JSON entries " + $objects.Count)
   }
+  Write-Output 'PRIVATE_STORAGE_INVENTORY: 2 private objects confirmed in local SQL and JSON'
   foreach ($obj in $objects) {
     if ([string]::IsNullOrWhiteSpace($obj.bucket) -or
         [string]::IsNullOrWhiteSpace($obj.name)) { throw 'REFUSED: missing private object identity' }
