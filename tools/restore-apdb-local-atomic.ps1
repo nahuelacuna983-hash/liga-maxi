@@ -71,10 +71,12 @@ try {
       'supabase_auth_admin','supabase_storage_admin','supabase_admin',
       'dashboard_user','supabase_read_only_user')
     $roleSql = New-Object System.Collections.Generic.List[string]
+    $roleSql.Add('BEGIN;')
     foreach ($role in $roles) {
       # Fixed identifiers only; NOLOGIN, no privileges, no membership, no RLS bypass.
       $roleSql.Add(('DO $apdb$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ''{0}'') THEN CREATE ROLE {0} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; END IF; END $apdb$;' -f $role))
     }
+    $roleSql.Add('COMMIT;')
     $roleScript = Join-Path $BackupDirectory ('apdb-local-roles-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.sql')
     if (Test-Path -LiteralPath $roleScript) { throw 'REFUSED: role script already exists' }
     [IO.File]::WriteAllLines($roleScript,[string[]]$roleSql,(New-Object Text.UTF8Encoding($false)))
