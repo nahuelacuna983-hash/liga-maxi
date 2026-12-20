@@ -10,9 +10,13 @@ for (const required of [
   "--username=postgres", "'--single-transaction'", "'--exit-on-error'",
   "'--no-owner'", "'--no-acl'", "Password LOCAL", "-AsSecureString",
   "RESTORE_EXIT_CODE", "RESTORE_LOG", "$env:PGPASSWORD = $oldPass",
+  "EXCLUDED_SCHEMA_CREATION", "--use-list=$catalogList",
   "($tableCount -join '').Trim() -ne '0'"
 ]) assert.ok(script.includes(required), "missing local atomic restore guard: " + required);
 assert.ok([...script].every(c => c.charCodeAt(0) < 128), "PS5 transport must remain ASCII");
+assert.match(script, /SCHEMA\\s\+-\\s\+public/);
+assert.match(script, /\$publicSchemaEntries\.Count -ne 1/);
+assert.ok(script.includes("$_ -notmatch"), "only exclude the pre-existing schema creation");
 assert.doesNotMatch(script, /--create|--clean|--file=-|\b(?:DROP DATABASE|CREATE DATABASE)\b/i);
 assert.doesNotMatch(script, /db\.wffvmthdmmjwspnozyrv\.supabase\.co.*--host/i);
 console.log("APDB_ATOMIC_LOCAL_RESTORE_SAFETY_CONTRACT_OK");
