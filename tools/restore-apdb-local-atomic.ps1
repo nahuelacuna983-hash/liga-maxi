@@ -2,7 +2,8 @@
 # Never remote, never production. On error --single-transaction rolls back DB writes.
 [CmdletBinding()]
 param(
-  [string]$BackupDirectory = (Join-Path $env:USERPROFILE 'Documents\APDB-2027-Backup')
+  [string]$BackupDirectory = (Join-Path $env:USERPROFILE 'Documents\APDB-2027-Backup'),
+  [switch]$EnableLocalRoleBootstrap
 )
 $ErrorActionPreference = 'Stop'
 $target = 'apdb_2027_restore_test'
@@ -58,6 +59,33 @@ try {
   $tableCount = @(& $psql @args "--command=SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')" 2>&1)
   if ($LASTEXITCODE -ne 0 -or ($tableCount -join '').Trim() -ne '0') {
     throw ('REFUSED: existing database is not empty. Will not alter it: ' + ($tableCount -join ' '))
+  }
+  if ($EnableLocalRoleBootstrap) {
+    # Roles are CLUSTER-GLOBAL, not scoped to the disposable test database.
+    # Reject unexpected databases to avoid changing a shared PostgreSQL cluster.
+    $otherDatabases = @(& $psql @args "--command=SELECT count(*) FROM pg_database WHERE NOT datistemplate AND datname NOT IN ('postgres','apdb_2027_restore_test')" 2>&1)
+    if ($LASTEXITCODE -ne 0 -or ($otherDatabases -join '').Trim() -ne '0') {
+      throw ('REFUSED: unexpected other databases in local cluster: ' + ($otherDatabases -join ' '))
+    }
+    $roles = @('anon','authenticated','service_role','authenticator',
+      'supabase_auth_admin','supabase_storage_admin','supabase_admin',
+      'dashboard_user','supabase_read_only_user')
+    $roleSql = New-Object System.Collections.Generic.List[string]
+    foreach ($role in $roles) {
+      # Fixed identifiers only; NOLOGIN, no privileges, no membership, no RLS bypass.
+      $roleSql.Add("DO \u0024apdb\u0024 BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$role') THEN CREATE ROLE $role NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; END IF; END \u0024apdb\u0024;")
+    }
+    $roleScript = Join-Path $BackupDirectory ('apdb-local-roles-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.sql')
+    if (Test-Path -LiteralPath $roleScript) { throw 'REFUSED: role script already exists' }
+    [IO.File]::WriteAllLines($roleScript,[string[]]$roleSql,(New-Object Text.UTF8Encoding($false)))
+    Write-Output 'LOCAL_ROLE_BOOTSTRAP: creating only missing NOLOGIN / NOBYPASSRLS skeleton roles in isolated 5433 cluster'
+    $roleOut = @(& $psql @args "--file=$roleScript" 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+      throw ('REFUSED: local role bootstrap failed: ' + ($roleOut -join ' '))
+    }
+    Write-Output 'LOCAL_ROLE_BOOTSTRAP: complete; roles are placeholders, NOT Supabase production roles'
+  } else {
+    Write-Output 'LOCAL_ROLE_BOOTSTRAP: disabled (use explicit -EnableLocalRoleBootstrap to create missing local NOLOGIN roles)'
   }
   $log = Join-Path $BackupDirectory ('apdb-atomic-restore-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.log')
   if (Test-Path -LiteralPath $log) { throw 'REFUSED: log already exists' }
