@@ -200,6 +200,62 @@ una certificación. Nunca usar este script contra un servidor alojado.
 La comparación con el dump capturado (etapa A), el log real del restore,
 los roles/ACL y los bytes privados continúa siendo obligatoria.
 
+## Verificacion de bytes privados de Storage (pendiente de ejecucion autorizada)
+
+El dump actualizado del 20/12 fue restaurado correctamente en la segunda base
+local descartable; `storage.objects` contiene **dos filas**. Esto NO
+significa que sus archivos binarios hayan sido recuperados. La documentacion
+oficial de Supabase distingue metadatos PostgreSQL y bytes reales de Storage,
+que se descargan desde la API autenticada de buckets privados.
+
+Script preparado en `tools/export-apdb-staging-private-storage.ps1`,
+solo para Staging `wffvmthdmmjwspnozyrv`, lectura GET unicamente. Requisitos:
+
+- Base local `127.0.0.1:5433/apdb_2027_current_restore_test`
+  restaurada con el snapshot del 20/12 y su clave local de PostgreSQL 17.
+- **Clave legacy `service_role` exclusivamente de STAGING**, obtenida por
+  quien administra ese proyecto desde Dashboard / Project Settings / API Keys.
+  No usar una clave de Produccion, ni publicarla en chat, GitHub, logs o
+  variables persistentes; el script la solicita oculta y la usa solo en memoria.
+  Si Staging solo dispone de nuevas `sb_secret_...`, no usar este script
+  sin adaptar de forma segura la autenticacion. No rotar ni crear claves para
+  intentar superar un error.
+- Ejecutar desde Windows PowerShell:
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\export-apdb-staging-private-storage.ps1`.
+
+El script exige **exactamente dos objetos privados** en el inventario de la
+restauracion local; construye URLs solo con host Staging fijo; usa el endpoint
+Supabase Storage `/storage/v1/object/authenticated` con Bearer; y descarga
+a una carpeta local nueva de acceso restringido al usuario Windows.
+Nombra los ficheros `object-0001.bin`, `object-0002.bin` para evitar
+exponer rutas privadas en consola, conserva una correspondencia completa
+y los SHA256 en `PRIVATE-storage-manifest.json` local y compara tamanos
+de metadatos cuando consten. **Todo el directorio es sensible**: protegerlo
+con cifrado/BitLocker; no subir ningun archivo, manifest ni token a GitHub
+o al chat. Un fallo deja NO-GO y no se deben publicar documentos.
+
+**Limites**: hash calculado tras descarga no prueba igualdad contra un
+hash de origen independiente; no se ha verificado restauracion real de
+bytes sobre un Storage separado, ni autorizado acceso por JWT positivo y
+negativo. Los roles locales NOLOGIN no equivalen a Supabase Auth.
+No declarar GO ni desplegar hasta comprobar permisos efectivos y probar
+relectura en un entorno aislado con los archivos.
+
+### Auditoria estatica read-only de Staging (20/12/2026)
+
+- `public`: **30/30** tablas con RLS activo; `storage`: **10/10**;
+  `auth`: **16/27** (servicios internos gestionados; no equiparar a
+  tablas API publicas).
+- `storage.buckets`: **1 privado**, 0 publicos; `storage.objects`:
+  **2 metadatos**.
+- `storage.objects` tiene politicas separadas `SELECT/INSERT/UPDATE/DELETE`
+  solo para `authenticated`, con comprobaciones
+  `apdb_storage_team_path_allowed` para lectura/escritura.
+- 35 funciones `apdb_*` en `public`, todas SECURITY DEFINER;
+  solo `apdb_sports_read_allowed` es ejecutable por `anon`.
+  Estos hallazgos son evidencia estructural, NO pruebas JWT del usuario
+  real o aislamiento entre equipos/organizaciones.
+
 ## Etapa C — autorización de aceptación
 
 El GO requiere **todas** estas evidencias: integridad de archivo;
