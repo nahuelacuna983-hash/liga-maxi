@@ -154,6 +154,14 @@ async function create(role,organization,team,review){
       const signed=await call(sign(correctedName),{token:u.token,body:{expiresIn:90}});
       assert.equal(signed.status,200,"Scoped signed URL expected "+JSON.stringify(signed.data));
       assert(signed.data.signedURL || signed.data.signedUrl,"Signed URL missing");
+      const rawSignedUrl=signed.data.signedURL || signed.data.signedUrl;
+      const signedUrl=new URL(rawSignedUrl,base+"/storage/v1/");
+      assert.equal(signedUrl.origin,new URL(base).origin,"Signed URL must remain local");
+      assert.ok(signedUrl.pathname.startsWith("/storage/v1/object/sign/documentos/"),"Unexpected signed path");
+      const fileRead=await fetch(signedUrl.toString(),{redirect:"error"});
+      assert.equal(fileRead.status,200,"Signed link must yield private bytes");
+      const actualBytes=Buffer.from(await fileRead.arrayBuffer());
+      assert.deepEqual(actualBytes,pdf,"Readback bytes differ from synthetic original");
     }
     const edit=await call(object(filename),{token:delegates[0].token,method:"DELETE"});
     assert.notEqual(edit.status,200,"No deletion of previously uploaded records");
