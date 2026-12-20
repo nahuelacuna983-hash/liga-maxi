@@ -1,3 +1,52 @@
+## Estado consolidado tras la recuperacion real y prueba de lectura aislada (20/12/2026)
+
+**Evidencia autentica entregada por operador:** nuevo dump de Staging
+`apdb-staging-20261220-225512.dump`, SHA256 coincidente con manifest;
+restauracion atomica de 68 tablas en una segunda base descartable local
+`apdb_2027_current_restore_test` (exit 0) con jugadores=1,
+usuarios Auth=3, metadatos Storage=2 y nueva tabla de elegibilidad presente.
+Se descargaron con autenticacion los **2 archivos privados reales** y
+se verifico su SHA256, tamano, y una segunda copia binaria en carpeta local
+protegida (`PRIVATE_STORAGE_OFFLINE_RESTORE_REREAD: 2/2 verified`).
+Los archivos privados y su manifest permanecen **SOLO EN LA PC DEL OPERADOR**.
+
+**Verificacion de seguridad alojada READ-ONLY:** 30/30 tablas public y 10/10
+tablas storage tienen RLS activado; el rol anon dispone de SELECT en
+cinco tablas de catalogo publico (organizaciones, torneos, categorias,
+equipos, fechas) y no tiene concesiones de INSERT/UPDATE/DELETE
+sobre tablas public. Policias privadas de storage.objects requieren
+`authenticated` y validacion por equipo. Estas son comprobaciones
+estaticas, no pruebas de sesiones JWT reales.
+
+**Pruebas aisladas ya existentes:** usuarios sinteticos de distintas
+organizaciones y equipos, RPC de documentos, acceso anonimo,
+revocacion de permisos, URLs firmadas y circuitos de habilitacion.
+Refuerzo del 20/12: el test `apdb-2027-private-storage-isolated.cjs`
+comprueba ademas que las URL firmadas permiten **leer los bytes
+originales** de un PDF sintético en Supabase local. No utiliza
+los documentos privados del operador. La ejecucion CI de ese nuevo
+cambio requiere resultado SUCCESS, aun no acreditado en el presente bloque.
+
+**NO-GO pendientes que requieren prueba separada:**
+1. Importar los dos archivos privados reales a un **servicio Storage aislado**
+   bajo una organizacion de acceso controlado y verificar la relectura
+   de cada objeto segun hash del manifest local, sin enviarlos a un
+   runner de GitHub ni modificar Staging. Requiere infraestructura local
+   compatible (Docker/Supabase) o un entorno descartable expresamente
+   autorizado con manejo seguro de documentos.
+2. Reproducir permisos/roles gestionados y grants Auth/ACL del servicio
+   Supabase: el dump `--no-owner --no-acl` y los roles placeholders
+   locales NO equivalen a restauracion de seguridad completa.
+3. Ejecutar verificaciones negativas de usuario delegado,
+   usuario de otra organizacion y anonimo contra un preview
+   protegido con identidades autorizadas, sin acceder a PII real
+   ni modificar produccion.
+
+El resultado de estos puntos, junto con aprobacion de publicacion,
+constituye el bloqueo final. **No generar aplicaciones paralelas, no
+reiniciar respaldos ya acreditados y no tocar las URL oficiales
+existentes hasta el GO firmado.**
+
 # APdB 2027 — recuperación verificable antes de publicación
 
 **Estado:** NO-GO hasta completar esta aceptación. **Alcance:** únicamente el
