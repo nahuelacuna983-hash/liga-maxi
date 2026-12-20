@@ -66,13 +66,13 @@ try {
   $catalog = @(& $restore --list $dump)
   if ($LASTEXITCODE -ne 0) { throw 'REFUSED: pg_restore catalog unavailable' }
   $publicSchemaEntries = @($catalog | Where-Object {
-    $_ -match '^\\s*\\d+;\\s+\\d+\\s+\\d+\\s+SCHEMA\\s+-\\s+public(?:\\s|$)'
+    $_ -match '^\s*\d+;\s+\d+\s+\d+\s+SCHEMA\s+-\s+public(?:\s|$)'
   })
   if ($publicSchemaEntries.Count -ne 1) {
     throw ("REFUSED: expected exactly one public SCHEMA creation entry; found " + $publicSchemaEntries.Count)
   }
   $filteredCatalog = @($catalog | Where-Object {
-    $_ -notmatch '^\\s*\\d+;\\s+\\d+\\s+\\d+\\s+SCHEMA\\s+-\\s+public(?:\\s|$)'
+    $_ -notmatch '^\s*\d+;\s+\d+\s+\d+\s+SCHEMA\s+-\s+public(?:\s|$)'
   })
   $catalogList = Join-Path $BackupDirectory ('apdb-atomic-restore-list-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.txt')
   if (Test-Path -LiteralPath $catalogList) { throw 'REFUSED: restore catalog path exists' }
