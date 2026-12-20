@@ -256,6 +256,33 @@ relectura en un entorno aislado con los archivos.
   Estos hallazgos son evidencia estructural, NO pruebas JWT del usuario
   real o aislamiento entre equipos/organizaciones.
 
+## Ensayo de restauracion local de los archivos privados (protegido)
+
+El operador confirmo el 20/12/2026 la descarga real de 2/2 archivos del
+bucket privado de Staging, con inventario SQL/JSON coincidente, tamanos y
+SHA256 locales; registro de evidencia en
+`apdb-private-storage-20261220-232357-1095886` bajo su propio Windows.
+Los nombres internos de Storage y el manifiesto NUNCA deben compartirse.
+
+Nuevo control `tools/verify-apdb-private-storage-recovery.ps1`: no necesita
+claves ni PostgreSQL; verifica el manifiesto de la copia protegida,
+comprueba tamano y SHA256 de cada uno de los dos archivos; luego los
+restaura como copias binarias en una **nueva carpeta local** con ACL
+restringida al mismo usuario Windows, vuelve a abrir los bytes y compara
+SHA256 otra vez. Produce un informe local sin rutas privadas ni datos
+de los documentos; no borra ni cambia los archivos originales.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-apdb-private-storage-recovery.ps1
+```
+
+`PRIVATE_STORAGE_OFFLINE_RESTORE_REREAD: 2/2 verified` solo acredita
+la restauracion/relectura binaria **local**, no la importacion a un
+servidor Storage aislado. El GO operativo sigue bloqueado hasta ensayar
+lectura en Supabase Storage independiente con permisos Auth y ACL reales;
+el backend local de PostgreSQL, sin Supabase Storage ni Docker, no equivale
+a esa prueba. Nunca cargar originales privados al runner CI publico.
+
 ## Etapa C — autorización de aceptación
 
 El GO requiere **todas** estas evidencias: integridad de archivo;
