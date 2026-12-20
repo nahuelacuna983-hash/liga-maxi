@@ -80,6 +80,7 @@ try {
   $verified = ($objects['public'] -gt 0 -and $objects['auth'] -gt 0 -and
     $objects['storage'] -gt 0 -and $objects['supabase_migrations'] -gt 0 -and
     $historicalCorePresent)
+  $snapshotType = if ($Database -eq 'apdb_2027_current_restore_test') { 'current_candidate' } else { 'historical_20261212' }
   $report = [ordered]@{
     project = 'APdB 2027'
     mode = 'LOCAL_CATALOG_READ_ONLY'
@@ -95,7 +96,7 @@ try {
     core_catalog_precheck_passed = [bool]$verified
     historical_20261212_core_catalog_precheck_passed = [bool]$verified
     current_core_catalog_precheck_passed = [bool]($verified -and $coreFlags.Count -eq 4 -and $coreFlags[3] -eq 'true')
-    database_snapshot_type = if ($Database -eq 'apdb_2027_current_restore_test') { 'current_candidate' } else { 'historical_20261212' }
+    database_snapshot_type = $snapshotType
     post_backup_eligibility_events_present = ($coreFlags.Count -eq 4 -and $coreFlags[3] -eq 'true')
     placeholder_roles_are_not_supabase_operational_security = $true
     verdict = 'NO_GO_RESTORE_AND_MANAGED_SECURITY_NOT_CERTIFIED'
