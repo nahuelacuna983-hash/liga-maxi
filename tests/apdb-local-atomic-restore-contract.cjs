@@ -5,7 +5,7 @@ const path = require("node:path");
 const script = fs.readFileSync(path.join(__dirname, "../tools/restore-apdb-local-atomic.ps1"), "utf8");
 for (const required of [
   "'127.0.0.1'", "'5433'", "'apdb_2027_restore_test'",
-  "Get-FileHash", "apdb-staging-20261212-200352.dump",
+  "Get-FileHash", "ArchiveBaseName", "apdb-staging-20261212-200352",
   "--host=$hostName", "--port=$port", "--dbname=$target",
   "--username=postgres", "'--single-transaction'", "'--exit-on-error'",
   "'--no-owner'", "'--no-acl'", "Password LOCAL", "-AsSecureString",
