@@ -61,10 +61,27 @@ try {
   }
   $log = Join-Path $BackupDirectory ('apdb-atomic-restore-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.log')
   if (Test-Path -LiteralPath $log) { throw 'REFUSED: log already exists' }
+  # PostgreSQL template0 already creates public; skip only CREATE SCHEMA public.
+  # Keep all public tables, data, policies, grants and other catalog entries.
+  $catalog = @(& $restore --list $dump)
+  if ($LASTEXITCODE -ne 0) { throw 'REFUSED: pg_restore catalog unavailable' }
+  $publicSchemaEntries = @($catalog | Where-Object {
+    $_ -match '^\\s*\\d+;\\s+\\d+\\s+\\d+\\s+SCHEMA\\s+-\\s+public(?:\\s|$)'
+  })
+  if ($publicSchemaEntries.Count -ne 1) {
+    throw ("REFUSED: expected exactly one public SCHEMA creation entry; found " + $publicSchemaEntries.Count)
+  }
+  $filteredCatalog = @($catalog | Where-Object {
+    $_ -notmatch '^\\s*\\d+;\\s+\\d+\\s+\\d+\\s+SCHEMA\\s+-\\s+public(?:\\s|$)'
+  })
+  $catalogList = Join-Path $BackupDirectory ('apdb-atomic-restore-list-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.txt')
+  if (Test-Path -LiteralPath $catalogList) { throw 'REFUSED: restore catalog path exists' }
+  [IO.File]::WriteAllLines($catalogList,[string[]]$filteredCatalog,(New-Object Text.UTF8Encoding($false)))
+  Write-Output 'EXCLUDED_SCHEMA_CREATION: public only; all data entries retained'
   # For pg_restore, single-transaction implies exit-on-error and rolls back on any error.
   # No owner/ACL restoration from this archive; managed Supabase roles and Storage bytes remain separate.
   $restoreArgs = @("--host=$hostName","--port=$port","--username=postgres","--dbname=$target",
-    '--no-owner','--no-acl','--single-transaction','--exit-on-error',"$dump")
+    '--no-owner','--no-acl','--single-transaction','--exit-on-error',"--use-list=$catalogList","$dump")
   Write-Output "LOCAL_ATOMIC_RESTORE_ATTEMPT: $target (127.0.0.1:5433)"
   $previousPreference = $ErrorActionPreference
   try {
@@ -78,7 +95,9 @@ try {
   $lines = @('APDB_2027_LOCAL_ATOMIC_RESTORE_ATTEMPT',
     'Database: apdb_2027_restore_test', 'Host: 127.0.0.1', 'Port: 5433',
     "Archive: $([IO.Path]::GetFileName($dump))",
-    "pg_restore_exit_code: $restoreCode", 'No owner/ACL restoration. Storage bytes not included.',
+    "pg_restore_exit_code: $restoreCode", "Catalog_list: $([IO.Path]::GetFileName($catalogList))",
+    'One public SCHEMA creation skipped; no other archive item skipped.',
+    'No owner/ACL restoration. Storage bytes not included.',
     'Output:') + @($raw | ForEach-Object { $_.ToString() })
   [IO.File]::WriteAllLines($log,[string[]]$lines,(New-Object Text.UTF8Encoding($false)))
   Write-Output "RESTORE_EXIT_CODE: $restoreCode"
