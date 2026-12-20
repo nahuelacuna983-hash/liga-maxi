@@ -62,7 +62,7 @@ try {
   $jwtPayload = $key.Split('.')[1].Replace('-','+').Replace('_','/')
   $jwtPayload += ('=' * ((4 - $jwtPayload.Length % 4) % 4))
   $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($jwtPayload)) | ConvertFrom-Json
-  if ($claims.role -ne 'service_role' -or $claims.ref -and $claims.ref -ne $projectRef) {
+  if ($claims.role -ne 'service_role' -or $claims.ref -ne $projectRef) {
     throw 'REFUSED: key does not declare Staging service_role identity'
   }
   $httpHeaders = @{ Authorization = ("Bearer " + $key); apikey = $key }
