@@ -1,6 +1,9 @@
 -- APdB 2027 | Auth-verified document review by Association only.
 -- Candidate tested in disposable PG17; apply solely in isolated Staging.
 begin;
+-- The isolated baseline provides this exact signature as RETURNS boolean.
+-- Remove it before replacing it with the audited UUID-returning RPC.
+drop function if exists public.review_player_document(uuid,text,text,text);
 create or replace function public.review_player_document(
   p_document_id uuid, p_status text, p_actor text, p_observacion text
 ) returns uuid
