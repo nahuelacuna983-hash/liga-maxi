@@ -14,6 +14,9 @@ assert.doesNotMatch(script, /'--(?:host|port|dbname)'\s*\+\s*\$/);
 assert.doesNotMatch(script, /--no-password/);
 for (const field of [
   "historical_20261212_core_catalog_precheck_passed",
+  "current_core_catalog_precheck_passed",
+  "database_snapshot_type",
+  "apdb_2027_current_restore_test",
   "post_backup_eligibility_events_present",
   "placeholder_roles_are_not_supabase_operational_security",
   "restored_row_counts",
