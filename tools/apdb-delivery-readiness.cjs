@@ -61,8 +61,8 @@ function validate(data) {
     candidate_sha: data.candidate_sha,
     planning: readyToPlan ? "GO" : "NO-GO",
     publication: readyToPublish ? "GO-REQUIRES_SEPARATE_OPERATOR_ACTION" : "NO-GO",
-    ci: Object.fromEntries(requiredCI.map(k => [k, source[k]])),
-    real: Object.fromEntries(requiredReal.map(k => [k, source[k]])),
+    ci: Object.fromEntries(ciKeys.map(k => [k, source[k]])),
+    real: Object.fromEntries(realKeys.map(k => [k, source[k]])),
     missingForPlanning: ciKeys.filter(k => source[k] !== "pass"),
     missingForPublication: realKeys.filter(k => source[k] !== "pass"),
     note: "Evidence is operator-entered and not authenticated by this offline tool. Publication requires explicit human authorization; this tool never deploys."
