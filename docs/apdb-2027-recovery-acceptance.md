@@ -52,6 +52,29 @@ no subir el dump, manifest ni logs con datos a GitHub ni a este chat.
 El resultado sigue **NO-GO operativo** hasta la restauracion aislada del
 nuevo dump, equivalencia de roles/ACL y recuperacion real de Storage.
 
+## Una sola sesion autorizada para el respaldo actualizado (opcion preferida)
+
+Cuando los siete scripts de `tools/` estan disponibles juntos desde el
+HEAD del PR #46, una unica invocacion concentra los cuatro pasos anteriores:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run-apdb-current-recovery-evaluation.ps1 -ConfirmLocalDisposableWrite
+```
+
+Se solicitan credenciales de **Staging** y de **PostgreSQL local**, por separado;
+nunca compartirlas ni guardarlas en el informe. Esta orden hace un nuevo
+`pg_dump` de Staging en modo lectura, lo verifica, crea solo
+`apdb_2027_current_restore_test` en 127.0.0.1:5433, intenta restore atomico,
+y comprueba recuentos y RLS de la copia. NO borra ni sobreescribe la base
+historica; si el destino nuevo ya existe, **se detiene en vez de borrarlo**.
+NO usa la base de produccion ni despliega la aplicacion.
+
+Importante: esta ejecucion aun **NO certifica** autorizacion JWT/Auth,
+permisos efectivos ni recuperación de **bytes privados de Storage**.
+Una salida `SQL_RESTORE_PRECHECK_COMPLETE: yes` significa solo que
+el dump actualizado se restauro y verifico a nivel de catalogo/datos
+agregados. La publicacion requiere aprobacion independiente.
+
 ## Restaurar el respaldo actualizado en OTRA base local (sin pisar la de 12/12)
 
 Solo despues de generar un respaldo actualizado valido y confirmado, crear
