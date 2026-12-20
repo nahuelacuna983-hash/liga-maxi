@@ -2,6 +2,7 @@
 # Works with Windows PowerShell 5.1. NEVER uses a hosted endpoint.
 [CmdletBinding()]
 param(
+  [ValidateSet('apdb_2027_restore_test','apdb_2027_current_restore_test')]
   [string]$Database = 'apdb_2027_restore_test',
   [int]$Port = 5433,
   [string]$HostName = '127.0.0.1',
@@ -10,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($HostName -ne '127.0.0.1' -and $HostName -ne 'localhost') { throw 'REFUSED: local host only' }
 if ($Port -ne 5433) { throw 'REFUSED: expected local PostgreSQL 17 test instance on port 5433' }
-if ($Database -ne 'apdb_2027_restore_test') { throw 'REFUSED: unexpected database name' }
+if ($Database -notin @('apdb_2027_restore_test','apdb_2027_current_restore_test')) { throw 'REFUSED: unexpected database name' }
 if (Test-Path -LiteralPath $ReportPath) { throw 'REFUSED: report already exists; never overwrite evidence' }
 $psql = Get-Command psql -ErrorAction Stop
 $version = (& $psql.Source --version) -join ' '
@@ -93,6 +94,8 @@ try {
     expected_managed_roles_found = [int]$roles
     core_catalog_precheck_passed = [bool]$verified
     historical_20261212_core_catalog_precheck_passed = [bool]$verified
+    current_core_catalog_precheck_passed = [bool]($verified -and $coreFlags.Count -eq 4 -and $coreFlags[3] -eq 'true')
+    database_snapshot_type = if ($Database -eq 'apdb_2027_current_restore_test') { 'current_candidate' } else { 'historical_20261212' }
     post_backup_eligibility_events_present = ($coreFlags.Count -eq 4 -and $coreFlags[3] -eq 'true')
     placeholder_roles_are_not_supabase_operational_security = $true
     verdict = 'NO_GO_RESTORE_AND_MANAGED_SECURITY_NOT_CERTIFIED'
