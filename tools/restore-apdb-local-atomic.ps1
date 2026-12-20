@@ -73,7 +73,7 @@ try {
     $roleSql = New-Object System.Collections.Generic.List[string]
     foreach ($role in $roles) {
       # Fixed identifiers only; NOLOGIN, no privileges, no membership, no RLS bypass.
-      $roleSql.Add("DO \u0024apdb\u0024 BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$role') THEN CREATE ROLE $role NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; END IF; END \u0024apdb\u0024;")
+      $roleSql.Add(('DO $apdb$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ''{0}'') THEN CREATE ROLE {0} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; END IF; END $apdb$;' -f $role))
     }
     $roleScript = Join-Path $BackupDirectory ('apdb-local-roles-' + (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fffffff') + '.sql')
     if (Test-Path -LiteralPath $roleScript) { throw 'REFUSED: role script already exists' }
