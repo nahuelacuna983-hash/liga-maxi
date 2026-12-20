@@ -33,6 +33,28 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - name: Parse recovery scripts with PowerShell AST
+        shell: pwsh
+        run: |
+          $paths = @(
+            'tools/verify-apdb-staging-backup-offline.ps1',
+            'tools/diagnose-apdb-local-restore.ps1',
+            'tools/restore-apdb-local-atomic.ps1',
+            'tools/create-apdb-current-local-db.ps1',
+            'tools/run-apdb-staging-fresh-backup.ps1',
+            'tools/run-apdb-recovery-one-block.ps1',
+            'tools/apdb-staging-backup-local.ps1'
+          )
+          foreach ($file in $paths) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error ($file + ': ' + $_.Message) }
+              exit 1
+            }
+          }
+          Write-Output 'APDB_POWERSHELL_PARSE_OK'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
