@@ -59,6 +59,18 @@ try {
     if (-not $objects.Contains($schema)) { $objects[$schema] = 0 }
   }
   $core = ReadScalar "SELECT (to_regclass('public.team_players') IS NOT NULL)::text || ',' || (to_regclass('auth.users') IS NOT NULL)::text || ',' || (to_regclass('storage.objects') IS NOT NULL)::text || ',' || (to_regclass('public.apdb_player_eligibility_events') IS NOT NULL)::text"
+  # Fixed metadata and aggregate counts only: do not export personal or document records.
+  $rowCounts = [ordered]@{}
+  $tableNames = @('public.team_players','auth.users','storage.objects',
+    'supabase_migrations.schema_migrations','public.apdb_player_eligibility_events')
+  foreach ($table in $tableNames) {
+    if ((ReadScalar ("SELECT (to_regclass('" + $table + "') IS NOT NULL)::text")) -eq 'true') {
+      $rowCounts[$table] = [int64](ReadScalar ("SELECT count(*)::bigint FROM " + $table))
+    } else {
+      $rowCounts[$table] = $null
+    }
+  }
+  $rlsSummary = ReadScalar "SELECT count(*)::text || ',' || count(*) FILTER (WHERE c.relrowsecurity)::text FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','auth','storage') AND c.relkind IN ('r','p')"
   $roles = ReadScalar "SELECT count(*)::text FROM pg_roles WHERE rolname IN ('anon','authenticated','authenticator','service_role','supabase_auth_admin','supabase_storage_admin')"
   $coreFlags = @($core -split ',')
   $historicalCorePresent = ($coreFlags.Count -eq 4 -and
@@ -75,6 +87,9 @@ try {
     postgres_server_version = $serverVersion
     tables_by_schema = $objects
     core_tables_exist = $core
+    restored_row_counts = $rowCounts
+    rls_table_summary_total_enabled = $rlsSummary
+    counts_are_aggregates_only = $true
     expected_managed_roles_found = [int]$roles
     core_catalog_precheck_passed = [bool]$verified
     historical_20261212_core_catalog_precheck_passed = [bool]$verified
@@ -95,6 +110,7 @@ try {
   Write-Output "HISTORICAL_20261212_CORE_CATALOG_PRECHECK: $verified"
   Write-Output "POST_BACKUP_ELIGIBILITY_EVENTS_PRESENT: $($report.post_backup_eligibility_events_present)"
   Write-Output "TABLES: public=$($objects['public']) auth=$($objects['auth']) storage=$($objects['storage'])"
+  Write-Output "ROW_COUNTS: team_players=$($rowCounts['public.team_players']) auth_users=$($rowCounts['auth.users']) storage_objects=$($rowCounts['storage.objects'])"
   Write-Output "VERDICT: $($report.verdict)"
   if (-not $verified) { exit 2 }
 } finally {
