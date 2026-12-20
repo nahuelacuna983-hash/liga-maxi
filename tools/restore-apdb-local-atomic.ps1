@@ -64,13 +64,17 @@ try {
   # For pg_restore, single-transaction implies exit-on-error and rolls back on any error.
   # No owner/ACL restoration from this archive; managed Supabase roles and Storage bytes remain separate.
   $restoreArgs = @("--host=$hostName","--port=$port","--username=postgres","--dbname=$target",
-    '--no-owner','--no-acl','--single-transaction','--exit-on-error',"--file=-","$dump")
-  # Never use --file=-: it emits SQL instead of executing; invoke pg_restore directly to db.
-  $restoreArgs = @("--host=$hostName","--port=$port","--username=postgres","--dbname=$target",
     '--no-owner','--no-acl','--single-transaction','--exit-on-error',"$dump")
   Write-Output "LOCAL_ATOMIC_RESTORE_ATTEMPT: $target (127.0.0.1:5433)"
-  $raw = & $restore @restoreArgs 2>&1
-  $restoreCode = $LASTEXITCODE
+  $previousPreference = $ErrorActionPreference
+  try {
+    # PowerShell 5.1 can wrap native stderr in nonterminating ErrorRecords.
+    $ErrorActionPreference = 'Continue'
+    $raw = @(& $restore @restoreArgs 2>&1)
+    $restoreCode = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousPreference
+  }
   $lines = @('APDB_2027_LOCAL_ATOMIC_RESTORE_ATTEMPT',
     'Database: apdb_2027_restore_test', 'Host: 127.0.0.1', 'Port: 5433',
     "Archive: $([IO.Path]::GetFileName($dump))",
