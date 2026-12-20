@@ -126,6 +126,12 @@ begin
 end;
 $$;
 
+-- The isolated baseline (20261125000000) defines this same seven-argument
+-- function with RETURNS boolean. PostgreSQL cannot change a return type via
+-- CREATE OR REPLACE; remove that legacy signature before installing RETURNS uuid.
+-- The replacement below restores the explicit authenticated EXECUTE grant.
+drop function if exists public.mark_player_document_uploaded(uuid,text,text,text,text,bigint,date);
+
 create or replace function public.mark_player_document_uploaded(
   p_document_id uuid,
   p_uploaded_by text,
