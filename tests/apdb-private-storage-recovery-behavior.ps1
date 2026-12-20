@@ -46,8 +46,17 @@ try {
     throw 'Synthetic positive report incorrect'
   }
   [IO.File]::AppendAllText((Join-Path $folder 'object-0001.bin'),'CORRUPTED')
-  $failed = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -BackupDirectory $root 2>&1)
-  if ($LASTEXITCODE -eq 0) { throw 'Tampered source must fail' }
+  # The deliberately corrupted file MUST fail; stderr from a native
+  # process is expected here and must not trigger the outer Stop preference.
+  $oldPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    $failed = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -BackupDirectory $root 2>&1)
+    $failedExit = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $oldPreference
+  }
+  if ($failedExit -eq 0) { throw 'Tampered source must fail' }
   Write-Output 'APDB_PRIVATE_STORAGE_REPLAY_WINPS_BEHAVIOR_OK'
 } finally {
   if (Test-Path -LiteralPath $root) {
