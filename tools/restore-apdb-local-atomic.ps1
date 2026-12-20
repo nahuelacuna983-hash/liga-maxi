@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
   [string]$BackupDirectory = (Join-Path $env:USERPROFILE 'Documents\APDB-2027-Backup'),
-  [ValidatePattern('^apdb-staging-\\d{8}-\\d{6}$')][string]$ArchiveBaseName = 'apdb-staging-20261212-200352',
+  [ValidatePattern('^apdb-staging-\d{8}-\d{6}$')][string]$ArchiveBaseName = 'apdb-staging-20261212-200352',
   [ValidateSet('apdb_2027_restore_test','apdb_2027_current_restore_test')]
   [string]$TargetDatabase = 'apdb_2027_restore_test',
   [switch]$EnableLocalRoleBootstrap
@@ -56,7 +56,7 @@ try {
   $args = @("--host=$hostName","--port=$port","--username=postgres","--dbname=$target",
     '--no-password','--no-psqlrc','--tuples-only','--no-align','--set=ON_ERROR_STOP=1')
   $identity = @(& $psql @args '--command=SELECT current_database() || ''|'' || inet_server_port() || ''|'' || current_setting(''server_version'')' 2>&1)
-  if ($LASTEXITCODE -ne 0 -or ($identity -join '').Trim() -notmatch ('^' + [regex]::Escape($target) + '\\|5433\\|17\\.')) {
+  if ($LASTEXITCODE -ne 0 -or ($identity -join '').Trim() -notmatch ('^' + [regex]::Escape($target) + '\|5433\|17\.')) {
     throw ('REFUSED: local database identity not confirmed: ' + ($identity -join ' '))
   }
   $tableCount = @(& $psql @args "--command=SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')" 2>&1)
