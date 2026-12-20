@@ -20,10 +20,15 @@ $oldTimeout = $env:PGCONNECT_TIMEOUT
 try {
   $env:PGSSLMODE = 'disable'
   $env:PGCONNECT_TIMEOUT = '5'
-  $connection = @('--no-psqlrc','--no-password','--set=ON_ERROR_STOP=1','--tuples-only','--no-align',
-    '--host='+$HostName,'--port='+$Port,'--dbname='+$Database)
+  # PowerShell 5.1: interpolate options before building the native-argument array.
+  # Inline concatenations in an array can become separate CLI arguments.
+  $connection = @(
+    '--no-psqlrc', '--no-password', '--set=ON_ERROR_STOP=1',
+    '--tuples-only', '--no-align',
+    "--host=$HostName", "--port=$Port", "--dbname=$Database"
+  )
   function ReadScalar([string]$sql) {
-    $raw = @(& $psql.Source @connection --command=$sql 2>&1)
+    $raw = @(& $psql.Source @connection "--command=$sql" 2>&1)
     if ($LASTEXITCODE -ne 0) { throw ('Local readonly SQL failed: ' + ($raw -join ' ')) }
     return (($raw -join "`n").Trim())
   }
