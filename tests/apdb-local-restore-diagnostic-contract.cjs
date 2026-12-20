@@ -12,6 +12,7 @@ for (const option of ['"--host=$HostName"', '"--port=$Port"', '"--dbname=$Databa
 }
 assert.doesNotMatch(script, /'--(?:host|port|dbname)'\s*\+\s*\$/);
 assert.doesNotMatch(script, /--no-password/);
+assert.ok([...script].every(char => char.charCodeAt(0) < 128), "Windows PowerShell 5.1 git-show transport must remain ASCII-only");
 assert.doesNotMatch(script, /\b(?:pg_restore|pg_dump|Invoke-RestMethod|Invoke-WebRequest|Remove-Item|Set-Content|supabase db)\b/i);
 assert.doesNotMatch(script, /^\s*(?:DROP|ALTER|TRUNCATE|DELETE FROM|CREATE TABLE|INSERT INTO|UPDATE)\b/im);
 console.log("APDB_LOCAL_RESTORE_DIAGNOSTIC_STATIC_CONTRACT_OK");
