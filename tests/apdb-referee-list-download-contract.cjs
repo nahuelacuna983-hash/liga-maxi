@@ -11,7 +11,8 @@ assert(html.includes('id="habilitados-export-status"'),'visible download feedbac
 assert(js.includes('$("habilitados-descargar-html")?.addEventListener("click", descargarListaHabilitadosHtml)'),'button bound to download function');
 assert(fn.includes('validarListadoArbitrosParaEmision(categoria)'),'fresh authorization and eligibility check retained');
 assert(fn.includes('setStatus(status, "Verificando habilitaciones antes de descargar..."'),'feedback before async validation');
-assert(fn.includes('descargarInformeHtml(html'),'HTML download present');
+assert(fn.includes('new Blob([html]'),'self-contained HTML download present');
+assert(fn.includes('enlaceLista.click()'),'download click is issued');
 assert(!fn.includes('abrirInformeHtml(html)'),'no popup window after asynchronous RPC');
 assert(fn.includes('No se pudo iniciar la descarga'),'download error feedback present');
 assert(js.includes('window.setTimeout(() => URL.revokeObjectURL(url), 60_000)'),'Blob URL not revoked synchronously');
