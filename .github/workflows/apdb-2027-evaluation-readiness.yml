@@ -92,6 +92,7 @@ jobs:
           node tests/apdb-cpanel-auth-http-contract.cjs
           node tests/apdb-package-http-smoke.cjs
           node tests/apdb-delivery-readiness.cjs
+          node tests/apdb-prehandoff-readiness-v2.cjs
           node tests/apdb-staging-preinstall-readonly-contract.cjs
           node tests/apdb-scoped-player-roster-contract.cjs
           node tests/apdb-scoped-document-requirements-contract.cjs
