@@ -8,6 +8,9 @@ for (const field of ["DumpPath", "ManifestPath", "ReportPath", "StorageEvidenceP
   assert.ok(script.includes(field), "offline precheck is missing: " + field);
 }
 assert.match(script, /OFFLINE_READ_ONLY/);
+assert.match(script, /archive_integrity_precheck_passed/);
+assert.match(script, /if \(-not \$archivePrecheckPassed\) \{ exit 2 \}/);
+assert.match(script, /\$requiredCatalogPresent = \$false/);
 assert.match(script, /Storage object bytes require a separate/);
 assert.match(script, /Role\/owner\/ACL recovery not established/);
 assert.doesNotMatch(script, /\b(?:pg_dump|psql|Invoke-RestMethod|Invoke-WebRequest|Start-Process|Remove-Item|Set-Content|supabase db)\b/i);
