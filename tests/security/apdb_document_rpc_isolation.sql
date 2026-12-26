@@ -14,9 +14,20 @@ BEGIN
   IF (SELECT count(*) FROM public.apdb_list_player_documents(cat_a)) <> 1 THEN
     RAISE EXCEPTION 'Delegate A cannot read own player documents';
   END IF;
+  BEGIN
+    PERFORM 1 FROM public.apdb_list_document_audit_results_scoped(cat_a);
+    RAISE EXCEPTION 'Delegate with upload-only permission read review outcomes';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   IF (SELECT count(*) FROM public.apdb_list_team_documents(cat_b)) <> 0
      OR (SELECT count(*) FROM public.apdb_list_player_documents(cat_b)) <> 0 THEN
     RAISE EXCEPTION 'CROSS_ORGANIZATION_DATA_EXPOSED';
+  END IF;
+  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped(cat_a)) <> 1 THEN
+    RAISE EXCEPTION 'Association A cannot read own audit outcomes';
+  END IF;
+  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped(cat_b)) <> 0 THEN
+    RAISE EXCEPTION 'Association A reads organization B audit outcomes';
   END IF;
 END $$;
 
@@ -66,6 +77,11 @@ BEGIN
     RAISE EXCEPTION 'Legacy player view unexpectedly readable';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  BEGIN
+    PERFORM 1 FROM public.v_document_audit_results_admin LIMIT 1;
+    RAISE EXCEPTION 'Legacy audit view unexpectedly readable';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 RESET ROLE;
@@ -80,6 +96,11 @@ BEGIN
   BEGIN
     PERFORM 1 FROM public.apdb_list_player_documents('30000000-0000-0000-0000-000000000001');
     RAISE EXCEPTION 'Anonymous can invoke player RPC';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000001');
+    RAISE EXCEPTION 'Anonymous can invoke audit results RPC';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END $$;
