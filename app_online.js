@@ -5701,6 +5701,10 @@ async function subirDocumentoJugadorDelegado(event) {
   setStatus(status, "Documento del jugador cargado correctamente. Queda pendiente de revisión.", "ok");
 }
 
+async function desbloquearDelegado() {
+  abrirAccesoInstitucional();
+}
+
 function poblarSelectPartidosAsociacion(nombreCategoria) {
   const select = $("asociacion-partido");
   if (!select) return;
@@ -7842,10 +7846,6 @@ async function cargarDatosAsociacionActual() {
   renderInicioAsociacion(categoria);
   marcarPlayoffsAsociacionListos(categoria);
   setStatus(status, "", "");
-}
-
-async function desbloquearDelegado() {
-  abrirAccesoInstitucional();
 }
 
 function csvCell(value) {
