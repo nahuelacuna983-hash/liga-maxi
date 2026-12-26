@@ -6425,7 +6425,7 @@ function renderSesionAuth() {
   if (!bar) return;
   if (!estado.authUser) {
     bar.className = "auth-session-bar is-off";
-    bar.innerHTML = `<span>Consulta pública sin cuenta. Asociación y Delegados ingresan desde Acceso personal.</span>`;
+    bar.innerHTML = `<span>Sin usuario iniciado. La consulta pública no requiere cuenta; Asociación y Delegados ingresan desde Acceso personal.</span>`;
     if ($("auth-logout")) $("auth-logout").disabled = true;
     return;
   }
@@ -7842,6 +7842,10 @@ async function cargarDatosAsociacionActual() {
   renderInicioAsociacion(categoria);
   marcarPlayoffsAsociacionListos(categoria);
   setStatus(status, "", "");
+}
+
+async function desbloquearDelegado() {
+  abrirAccesoInstitucional();
 }
 
 function csvCell(value) {
