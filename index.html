@@ -2310,15 +2310,15 @@
     <div class="tabs">
       <button id="tab-publico" class="tab activo" type="button">Público</button>
       <button id="tab-fecha" class="tab" type="button">Fecha</button>
-      <button id="tab-acceso" class="tab" type="button" hidden aria-hidden="true">Acceso</button>
+      <button id="tab-acceso" class="tab" type="button">Acceso personal</button>
       <button id="tab-delegados" class="tab" type="button">Delegados</button>
       <button id="tab-asociacion" class="tab" type="button">Asociación</button>
     </div>
 
     <div id="vista-acceso" class="view">
       <div class="card">
-        <h3>Acceso e instalacion</h3>
-        <p class="note">Compartí este link o QR para que jugadores, delegados y público entren a la app. No hace falta descargar desde una tienda.</p>
+        <h3>Acceso personal</h3>
+        <p class="note">La consulta pública no requiere cuenta. Asociación y Delegados ingresan aquí con su cuenta individual; no se usa una clave compartida.</p>
         <div class="access-grid">
           <div class="access-link-box">
             <strong>Link de la app</strong>
@@ -2336,7 +2336,7 @@
         </div>
         <div class="auth-login-box">
           <h4>Usuario de la plataforma</h4>
-          <p class="note">Ingreso nuevo por email y contraseña. Las claves actuales siguen funcionando como respaldo durante la migracion.</p>
+          <p class="note">Ingresá con el email y la contraseña de tu cuenta institucional. El rol y los equipos disponibles se cargan desde tus permisos.</p>
           <div class="row">
             <div class="field">
               <label for="auth-email">Email</label>
@@ -2413,17 +2413,11 @@
 
     <div id="vista-delegados" class="view">
       <div id="delegado-info" style="margin:10px 0; font-weight:bold;"></div>
-      <div class="row">
-        <div class="field">
-          <label for="delegado-clave">Clave de delegado</label>
-          <input id="delegado-clave" type="password" placeholder="Ingresá la clave" />
-        </div>
-
-        <div class="field" style="max-width:220px;">
-          <button id="delegado-desbloquear" class="primary" type="button">Habilitar edición</button>
-        </div>
+      <div class="card" id="delegado-login-required">
+        <h3>Acceso de Delegado</h3>
+        <p class="note" data-auth-prompt>Ingresá con tu cuenta individual desde Acceso personal.</p>
+        <button id="delegado-ir-acceso" class="primary" type="button">Ir a Acceso personal</button>
       </div>
-
       <div class="row">
         <div class="field">
           <label for="delegado-categoria">Categoría</label>
@@ -2464,17 +2458,9 @@
    <div id="vista-asociacion" class="view">
 
   <div class="card" id="asociacion-acceso">
-    <h3>Acceso Asociación</h3>
-    <div class="row">
-      <div class="field">
-        <label for="asociacion-clave">Clave administrativa</label>
-        <input id="asociacion-clave" type="password" placeholder="Ingresá la clave" />
-      </div>
-      <div class="field" style="max-width:220px;">
-        <button id="asociacion-desbloquear" class="primary" type="button">Habilitar</button>
-      </div>
-    </div>
-    <div id="asociacion-acceso-status" class="status"></div>
+    <h3>Acceso de Asociación</h3>
+    <p class="note" id="asociacion-login-required" data-auth-prompt>Ingresá con una cuenta autorizada desde Acceso personal.</p>
+    <button id="asociacion-ir-acceso" class="primary" type="button">Ir a Acceso personal</button>
   </div>
 
   <div class="assoc-subnav" aria-label="Secciones de Asociacion">
