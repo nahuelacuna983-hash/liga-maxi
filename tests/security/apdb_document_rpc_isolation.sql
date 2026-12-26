@@ -59,9 +59,11 @@ BEGIN
   IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000001')) <> 1 THEN
     RAISE EXCEPTION 'Association A cannot read own audit outcomes';
   END IF;
-  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000002')) <> 0 THEN
+  BEGIN
+    PERFORM 1 FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000002');
     RAISE EXCEPTION 'Association A reads organization B audit outcomes';
-  END IF;
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 -- Direct legacy view access must be revoked, even for authenticated users.
