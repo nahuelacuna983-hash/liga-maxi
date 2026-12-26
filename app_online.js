@@ -521,7 +521,7 @@ function aplicarBloqueoAsociacion() {
   view.classList.toggle("asociacion-locked", !enabled);
 
   view.querySelectorAll("input, select, button").forEach((element) => {
-    const isAccessControl = element.id === "asociacion-clave" || element.id === "asociacion-desbloquear";
+    const isAccessControl = element.id === "asociacion-ir-acceso";
     if (!isAccessControl) element.disabled = !enabled;
   });
 }
@@ -711,187 +711,6 @@ function poblarSelectCategorias(selectId, categorias) {
   });
 }
 
-const DELEGADOS = {
-  "admin123": {
-    nombre: "ADMIN",
-    categorias: ["Femenino", "Maxi +35 A", "Maxi +35 B", "Maxi +48"],
-    equipos: [
-      "UNIVERSAL",
-      "MERIDIANO V",
-      "UNION VECINAL",
-      "VILLA SAN CARLOS",
-      "BANCO PROVINCIA",
-      "U.N.L.P.",
-      "TOLOSANO",
-      "MAYO",
-      "HOGAR SOCIAL",
-      "SUD AMERICA",
-      "GONNET",
-      "ESTUDIANTES",
-      "MAX NORDAU",
-      "LOS HORNOS",
-      "RECONQUISTA",
-      "JUVENTUD",
-      "ESTRELLA DE BERISSO",
-      "MACABI",
-      "UNIDOS DEL DIQUE",
-      "VILLA ELISA",
-      "PLATENSE",
-      "ASTILLERO",
-      "SAN VICENTE"
-    ]
-  },
-
-  "universal123": {
-    nombre: "UNIVERSAL",
-    categorias: ["Maxi +35 A", "Femenino"],
-    equipos: ["UNIVERSAL"]
-  },
-  "meridiano123": {
-    nombre: "MERIDIANO V",
-    categorias: ["Maxi +35 A", "Maxi +48"],
-    equipos: ["MERIDIANO V"]
-  },
-  "union123": {
-    nombre: "UNION VECINAL",
-    categorias: ["Maxi +35 A"],
-    equipos: ["UNION VECINAL"]
-  },
-  "vsc123": {
-    nombre: "VILLA SAN CARLOS",
-    categorias: ["Maxi +35 A", "Maxi +48"],
-    equipos: ["VILLA SAN CARLOS"]
-  },
-  "banco123": {
-    nombre: "BANCO PROVINCIA",
-    categorias: ["Maxi +35 A"],
-    equipos: ["BANCO PROVINCIA"]
-  },
-  "unlp123": {
-    nombre: "U.N.L.P.",
-    categorias: ["Maxi +35 A"],
-    equipos: ["U.N.L.P."]
-  },
-  "tolosano123": {
-    nombre: "TOLOSANO",
-    categorias: ["Maxi +35 B"],
-    equipos: ["TOLOSANO"]
-  },
-  "mayo123": {
-    nombre: "MAYO",
-    categorias: ["Maxi +35 A"],
-    equipos: ["MAYO"]
-  },
-  "hogar123": {
-    nombre: "HOGAR SOCIAL",
-    categorias: ["Maxi +35 B", "Maxi +48", "Femenino"],
-    equipos: ["HOGAR SOCIAL"]
-  },
-  "sud123": {
-    nombre: "SUD AMERICA",
-    categorias: ["Maxi +35 A"],
-    equipos: ["SUD AMERICA"]
-  },
-
-  "gonnet123": {
-    nombre: "GONNET",
-    categorias: ["Maxi +35 B", "Femenino"],
-    equipos: ["GONNET"]
-  },
-  "estudiantes123": {
-    nombre: "ESTUDIANTES",
-    categorias: ["Maxi +35 A", "Maxi +48"],
-    equipos: ["ESTUDIANTES"]
-  },
-  "max123": {
-    nombre: "MAX NORDAU",
-    categorias: ["Maxi +35 B", "Femenino"],
-    equipos: ["MAX NORDAU"]
-  },
-  "hornos123": {
-    nombre: "LOS HORNOS",
-    categorias: ["Maxi +35 B"],
-    equipos: ["LOS HORNOS"]
-  },
-  "reconquista123": {
-    nombre: "RECONQUISTA",
-    categorias: ["Maxi +35 B"],
-    equipos: ["RECONQUISTA"]
-  },
-  "juventud123": {
-    nombre: "JUVENTUD",
-    categorias: ["Maxi +35 B", "Maxi +48"],
-    equipos: ["JUVENTUD"]
-  },
-  "estrella123": {
-    nombre: "ESTRELLA DE BERISSO",
-    categorias: ["Maxi +35 A"],
-    equipos: ["ESTRELLA DE BERISSO"]
-  },
-  "macabi123": {
-    nombre: "MACABI",
-    categorias: ["Maxi +35 B", "Femenino"],
-    equipos: ["MACABI"]
-  },
-  "unidos123": {
-    nombre: "UNIDOS DEL DIQUE",
-    categorias: ["Maxi +35 B"],
-    equipos: ["UNIDOS DEL DIQUE"]
-  },
-  "velisa123": {
-    nombre: "VILLA ELISA",
-    categorias: ["Maxi +35 B", "Maxi +48"],
-    equipos: ["VILLA ELISA"]
-  },
-
-  "platense123": {
-    nombre: "PLATENSE",
-    categorias: ["Maxi +48", "Femenino"],
-    equipos: ["PLATENSE"]
-  },
-
-  "astillerofem123": {
-    nombre: "ASTILLERO",
-    categorias: ["Femenino"],
-    equipos: ["ASTILLERO"]
-  },
-  "estrellafem123": {
-    nombre: "ESTRELLA DE BERISSO",
-    categorias: ["Femenino"],
-    equipos: ["ESTRELLA DE BERISSO"]
-  },
-  "sanvicentefem123": {
-    nombre: "SAN VICENTE",
-    categorias: ["Femenino"],
-    equipos: ["SAN VICENTE"]
-  }
-};
-
-const CLAVES_ASOCIACION = ["admin123"];
-
-function validarDelegado(clave) {
-  const claveLimpia = String(clave || "").trim();
-  return DELEGADOS[claveLimpia] || null;
-}
-
-async function cargarPermisosPorClave(clave) {
-  const claveLimpia = String(clave || "").trim();
-  if (!claveLimpia) return [];
-
-  const { data, error } = await supabaseClient
-    .from("v_app_user_permissions")
-    .select("display_name, role, legacy_key, active, emergency_access, torneo_id, categoria_nombre, equipo_nombre, can_load_results, can_load_documents, can_review_documents, can_correct_results, can_manage_tournaments, can_manage_users, can_emergency_override")
-    .eq("legacy_key", claveLimpia)
-    .eq("torneo_id", TORNEO_ID);
-
-  if (error) {
-    console.warn("No se pudieron cargar permisos de usuario:", error.message);
-    return [];
-  }
-
-  return (data || []).filter((permiso) => permiso.active !== false && (!permiso.torneo_id || permiso.torneo_id === TORNEO_ID));
-}
-
 async function cargarPermisosUsuarioActual() {
   const { data, error } = await supabaseClient.rpc("get_current_app_user_permissions");
   if (error) {
@@ -902,35 +721,18 @@ async function cargarPermisosUsuarioActual() {
   return (data || []).filter((permiso) => permiso.active !== false);
 }
 
-function delegadoDesdePermisos(permisos, respaldo = null) {
-  if (!permisos.length) return respaldo;
+function delegadoDesdePermisos(permisos) {
+  if (!permisos?.length || permisos[0].role !== "delegado") return null;
 
-  const rol = permisos[0].role;
-  if (rol === "admin_general") {
-    return {
-      ...(respaldo || DELEGADOS.admin123),
-      nombre: permisos[0].display_name || respaldo?.nombre || "ADMIN",
-      rol,
-      permisos
-    };
-  }
-
-  if (rol !== "delegado") return respaldo;
-
-  const categorias = Array.from(new Set(
-    permisos.map((permiso) => permiso.categoria_nombre).filter(Boolean)
-  ));
-  const equipos = Array.from(new Set(
-    permisos.map((permiso) => permiso.equipo_nombre).filter(Boolean)
-  ));
-
-  if (!categorias.length || !equipos.length) return respaldo;
+  const categorias = Array.from(new Set(permisos.map((permiso) => permiso.categoria_nombre).filter(Boolean)));
+  const equipos = Array.from(new Set(permisos.map((permiso) => permiso.equipo_nombre).filter(Boolean)));
+  if (!categorias.length || !equipos.length) return null;
 
   return {
-    nombre: permisos[0].display_name || respaldo?.nombre || "Delegado",
+    nombre: permisos[0].display_name || "Delegado",
     categorias,
     equipos,
-    rol,
+    rol: "delegado",
     permisos
   };
 }
@@ -952,12 +754,6 @@ async function reconciliarDelegadoConCategoriasActuales(delegado) {
     ...delegado,
     categorias: Array.from(new Set(categoriasActuales))
   };
-}
-
-async function validarDelegadoConPermisos(clave) {
-  const respaldo = validarDelegado(clave);
-  const permisos = await cargarPermisosPorClave(clave);
-  return delegadoDesdePermisos(permisos, respaldo);
 }
 
 function puedeAccederAsociacion(permisos) {
@@ -3262,7 +3058,7 @@ function renderDocumentacionDelegado() {
   if (!container) return;
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    container.innerHTML = `<div class="empty">Habilitá edición con tu clave para ver la documentación requerida.</div>`;
+    container.innerHTML = `<div class="empty">Iniciá sesión con tu cuenta institucional para ver la documentación requerida.</div>`;
     return;
   }
 
@@ -3481,7 +3277,7 @@ async function copiarAlertasVencimientoDelegado() {
   const categoria = $("delegado-categoria")?.value || "";
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con tu clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -5090,13 +4886,6 @@ async function refrescarPublicoCategoria(nombreCategoria) {
 function inicializarDatosInternosEnSegundoPlano(categoriaInicial) {
   window.setTimeout(async () => {
     try {
-      if (usaRpcResultadosSeguros()) {
-        const accessTab = $("tab-acceso");
-        if (accessTab) {
-          accessTab.hidden = false;
-          accessTab.removeAttribute("aria-hidden");
-        }
-      }
       await inicializarSesionAuth();
       if (!TORNEO_ID) return;
       await cargarRequisitosDocumentales();
@@ -5208,7 +4997,7 @@ async function guardarResultadoDelegado() {
   const status = $("delegado-status");
 
   if (!estado.delegadoDesbloqueado) {
-    setStatus(status, "Primero habilitá edición con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -5293,7 +5082,7 @@ async function subirDocumentoDelegado(event) {
   }
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     input.value = "";
     return;
   }
@@ -5411,7 +5200,7 @@ async function agregarJugadorDelegado() {
   const status = $("delegado-status");
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -5433,7 +5222,7 @@ async function agregarJugadorDelegado() {
   }
 
   if (!estado.delegado.equipos.includes(equipoNombre)) {
-    setStatus(status, "Ese equipo no está habilitado para tu clave.", "error");
+    setStatus(status, "Ese equipo no está incluido en tus permisos actuales.", "error");
     return;
   }
 
@@ -5498,7 +5287,7 @@ async function solicitarBajaJugadorDelegado(event) {
   const playerName = button.dataset.playerName || "jugador";
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilita edicion con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -5594,7 +5383,7 @@ function validarListaEquipoDelegado() {
   const categoria = $("delegado-categoria")?.value || "";
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con tu clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -5801,7 +5590,7 @@ async function subirDocumentoJugadorDelegado(event) {
   }
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     input.value = "";
     return;
   }
@@ -5912,61 +5701,6 @@ async function subirDocumentoJugadorDelegado(event) {
   setStatus(status, "Documento del jugador cargado correctamente. Queda pendiente de revisión.", "ok");
 }
 
-async function desbloquearDelegado() {
-  if (window.APDB_STAGING === true) { setStatus($("delegado-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
-  const clave = $("delegado-clave").value.trim();
-  const status = $("delegado-status");
-
-  setStatus(status, "Validando acceso...", "");
-  let delegado = await validarDelegadoConPermisos(clave);
-
-  if (!delegado) {
-    estado.delegado = null;
-    estado.delegadoDesbloqueado = false;
-    aplicarBloqueoDelegado();
-    renderDocumentacionDelegado();
-    setStatus(status, "Clave incorrecta.", "error");
-    return;
-  }
-
-  delegado = await reconciliarDelegadoConCategoriasActuales(delegado);
-
-  estado.delegado = delegado;
-  estado.delegadoDesbloqueado = true;
-  aplicarBloqueoDelegado();
-  registrarUso("acceso_delegado", {
-    area: "delegados",
-    user: delegado.nombre,
-    role: delegado.rol || "delegado"
-  });
-
-  poblarSelectCategorias(
-    "delegado-categoria",
-    estado.categorias.filter((cat) => delegado.categorias.includes(cat.nombre))
-  );
-
-  const primeraCategoria = $("delegado-categoria").value;
-  if (primeraCategoria) {
-    await refrescarCategoria(primeraCategoria, {
-      actualizarPublico: false,
-      forzarDocumentacion: true
-    });
-    poblarSelectPartidosDelegado(primeraCategoria);
-  }
-
-  setStatus(status, `Edición habilitada para ${delegado.nombre}.`, "ok");
-
-  const info = $("delegado-info");
-  if (info) {
-    info.innerHTML = `
-      Delegado: ${delegado.nombre}<br>
-      Categorías: ${delegado.categorias.join(", ")}
-    `;
-  }
-
-  renderDocumentacionDelegado();
-}
-
 function poblarSelectPartidosAsociacion(nombreCategoria) {
   const select = $("asociacion-partido");
   if (!select) return;
@@ -6029,7 +5763,7 @@ async function guardarResultadoAsociacion() {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilitá Asociación con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -6102,7 +5836,7 @@ async function guardarResultadoAdministrativoSinPuntos() {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilitá Asociación con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
   if (!partidoId) {
@@ -6159,7 +5893,7 @@ async function resolverPartidoAdministrativamente(ganador) {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -6226,7 +5960,7 @@ async function anularResultadoAsociacion() {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -6398,7 +6132,7 @@ function playoffPayload(categoria, partido) {
 async function persistirLlavePlayoffAsociacion(nombreCategoria, avanzar) {
   const status = $("asociacion-status");
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
   const categoria = obtenerCategoriaPorNombre(nombreCategoria);
@@ -6462,7 +6196,7 @@ async function guardarResultadoPlayoffAsociacion(event) {
   const row = button.closest(".assoc-playoff-row");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -6673,12 +6407,25 @@ function obtenerPartidosPlayoffConAvance(nombreCategoria) {
 
 function renderSesionAuth() {
   const bar = $("auth-session-bar");
-  if (!bar) return;
-
   const permiso = estado.permisosAuth?.[0];
+  const delegadoCard = $("delegado-login-required");
+  const delegadoPrompt = delegadoCard?.querySelector("[data-auth-prompt]");
+  const asociacionCard = $("asociacion-acceso");
+  const asociacionPrompt = $("asociacion-login-required");
+
+  if (delegadoCard) delegadoCard.hidden = !!estado.delegadoDesbloqueado;
+  if (delegadoPrompt) delegadoPrompt.textContent = estado.authUser
+    ? "La cuenta actual no tiene permisos de Delegado vinculados."
+    : "Ingresá con tu cuenta individual desde Acceso personal.";
+  if (asociacionCard) asociacionCard.hidden = !!estado.asociacionDesbloqueada;
+  if (asociacionPrompt) asociacionPrompt.textContent = estado.authUser
+    ? "La cuenta actual no tiene permisos de Asociación vinculados."
+    : "Ingresá con una cuenta autorizada desde Acceso personal.";
+
+  if (!bar) return;
   if (!estado.authUser) {
     bar.className = "auth-session-bar is-off";
-    bar.innerHTML = window.APDB_STAGING === true ? `<span>Sin usuario iniciado. Ingresa con tu cuenta institucional en Acceso.</span>` : `<span>Sin usuario iniciado. El acceso por claves sigue disponible durante la migracion.</span>`;
+    bar.innerHTML = `<span>Consulta pública sin cuenta. Asociación y Delegados ingresan desde Acceso personal.</span>`;
     if ($("auth-logout")) $("auth-logout").disabled = true;
     return;
   }
@@ -6686,9 +6433,14 @@ function renderSesionAuth() {
   bar.className = "auth-session-bar";
   bar.innerHTML = `
     <span>Usuario: ${escapeHtml(permiso?.display_name || estado.authUser.email || "Usuario")} · Rol: ${escapeHtml(permiso?.role || "sin permisos")}</span>
-    <button class="secondary" type="button" onclick="document.getElementById('auth-logout')?.click()">Cerrar sesion</button>
+    <button class="secondary" type="button" onclick="document.getElementById('auth-logout')?.click()">Cerrar sesión</button>
   `;
   if ($("auth-logout")) $("auth-logout").disabled = false;
+}
+
+function abrirAccesoInstitucional() {
+  mostrarVista("acceso");
+  $("auth-email")?.focus();
 }
 
 async function aplicarPermisosAutenticados(permisos, torneoPreferido = null) {
@@ -7093,7 +6845,7 @@ async function guardarProgramacionFila(row, estadoForzado = null) {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return false;
   }
 
@@ -7401,7 +7153,7 @@ async function marcarProgramacionListaEnviada() {
   const filas = obtenerFilasProgramacion(categoriaNombre).filter((fila) => filaProgramacionLista(fila) && fila.estado !== "enviado" && fila.estado !== "confirmado");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7466,7 +7218,7 @@ async function revisarDocumentoAsociacion(event) {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilitá Asociación con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7582,7 +7334,7 @@ async function aprobarDocumentosListosDelClub() {
   const categoria = estado.categorias.find((cat) => cat.nombre === categoriaNombre);
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilitá Asociación con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7647,7 +7399,7 @@ async function revisarDocumentoDriveAsociacion(event) {
 
   const status = $("asociacion-status");
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7693,7 +7445,7 @@ async function crearJugadorDesdeDriveAsociacion(event) {
 
   const status = $("asociacion-status");
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7763,7 +7515,7 @@ async function verDocumentoAsociacion(event) {
   const status = $("asociacion-status");
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilitá Asociación con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7812,7 +7564,7 @@ async function darDeBajaJugadorAsociacion(event) {
   const playerName = button.dataset.playerName || "jugador";
 
   if (!estado.asociacionDesbloqueada) {
-    setStatus(status, "Primero habilita Asociacion con la clave administrativa.", "warn");
+    setStatus(status, "Iniciá sesión con una cuenta autorizada de Asociación.", "warn");
     return;
   }
 
@@ -7868,7 +7620,7 @@ async function verDocumentoDelegado(event) {
   const status = $("delegado-status");
 
   if (!estado.delegadoDesbloqueado || !estado.delegado) {
-    setStatus(status, "Primero habilitá edición con la clave.", "warn");
+    setStatus(status, "Iniciá sesión con tu cuenta institucional.", "warn");
     return;
   }
 
@@ -8090,43 +7842,6 @@ async function cargarDatosAsociacionActual() {
   renderInicioAsociacion(categoria);
   marcarPlayoffsAsociacionListos(categoria);
   setStatus(status, "", "");
-}
-
-async function desbloquearAsociacion() {
-  if (window.APDB_STAGING === true) { setStatus($("asociacion-acceso-status"),"Ingresa con tu cuenta institucional en Acceso.","warn"); return; }
-  const clave = $("asociacion-clave")?.value?.trim() || "";
-  const status = $("asociacion-acceso-status");
-  const permisos = await cargarPermisosPorClave(clave);
-  const accesoSupabase = puedeAccederAsociacion(permisos);
-
-  if (!CLAVES_ASOCIACION.includes(clave) && !accesoSupabase) {
-    estado.asociacionDesbloqueada = false;
-    estado.usuarioAsociacion = null;
-    aplicarBloqueoAsociacion();
-    setStatus(status, "Clave administrativa incorrecta.", "error");
-    return;
-  }
-
-  estado.asociacionDesbloqueada = true;
-  estado.usuarioAsociacion = permisos[0] || {
-    display_name: CLAVES_ASOCIACION.includes(clave) ? "Asociación" : "Admin",
-    role: "asociacion"
-  };
-  aplicarBloqueoAsociacion();
-  registrarUso("acceso_asociacion", {
-    area: "asociacion",
-    user: estado.usuarioAsociacion.display_name,
-    role: estado.usuarioAsociacion.role
-  });
-  if (panelActualAsociacion() === "uso") {
-    actualizarEstadisticasUso();
-  }
-  setStatus(status, accesoSupabase ? `Asociación habilitada para ${permisos[0].display_name}.` : "Asociación habilitada.", "ok");
-  try {
-    await cargarDatosAsociacionActual();
-  } catch (error) {
-    setStatus($("asociacion-status"), `No se pudieron cargar los datos de asociacion: ${error.message}`, "error");
-  }
 }
 
 function csvCell(value) {
@@ -8953,7 +8668,7 @@ function descargarPlanPruebaDocumental() {
       <div class="box">
         <h2>1. Delegados</h2>
         <ol>
-          <li>Entrar a Delegados con la clave del club.</li>
+          <li>Ingresar a Delegados con una cuenta individual autorizada.</li>
           <li>Elegir categoría ${escapeHtml(categoria)} y club ${escapeHtml(equipoFiltro)}.</li>
           <li>Cargar documentos de equipo: lista de buena fe y seguro.</li>
           <li>Cargar o revisar jugadores del club.</li>
@@ -8964,7 +8679,7 @@ function descargarPlanPruebaDocumental() {
       <div class="box">
         <h2>2. Asociación</h2>
         <ol>
-          <li>Entrar con clave administrativa.</li>
+          <li>Ingresar con una cuenta institucional autorizada.</li>
           <li>Ir a Documentación, filtrar por ${escapeHtml(equipoFiltro)}.</li>
           <li>Abrir cada archivo, aprobarlo u observarlo.</li>
           <li>Revisar la lista de habilitados y exportar CSV o lista imprimible.</li>
@@ -9138,10 +8853,7 @@ async function inicializarAsociacion() {
   $("habilitados-control-html")?.addEventListener("click", descargarControlHabilitadosCanchaHtml);
   $("habilitados-copiar-resumen")?.addEventListener("click", copiarResumenHabilitadosArbitros);
   $("habilitados-plan-prueba")?.addEventListener("click", descargarPlanPruebaDocumental);
-  $("asociacion-desbloquear").addEventListener("click", desbloquearAsociacion);
-  $("asociacion-clave").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") desbloquearAsociacion();
-  });
+  $("asociacion-ir-acceso")?.addEventListener("click", abrirAccesoInstitucional);
   inicializarNavegacionAsociacion();
   aplicarBloqueoAsociacion();
 
@@ -10906,16 +10618,6 @@ function renderItemPreparacionTorneo(item) {
   `;
 }
 
-function contarDelegadosCategoria(nombreCategoria, equiposCategoria) {
-  const equiposNormalizados = new Set(equiposCategoria.map(normalizarTexto));
-  return Object.values(DELEGADOS).filter((delegado) => {
-    if (delegado.nombre === "ADMIN") return false;
-    const categorias = delegado.categorias || [];
-    const equipos = delegado.equipos || [];
-    return categorias.includes(nombreCategoria) && equipos.some((equipo) => equiposNormalizados.has(normalizarTexto(equipo)));
-  }).length;
-}
-
 function calcularPreparacionTorneo(nombreCategoria) {
   const categoria = obtenerCategoriaPorNombre(nombreCategoria);
   const competencia = document.getElementById("planner-competencia")?.value || "";
@@ -10928,7 +10630,6 @@ function calcularPreparacionTorneo(nombreCategoria) {
   const partidosPendientes = partidos.length - partidosJugados;
   const documentosEquipo = obtenerDocumentosEquipo();
   const documentosJugador = obtenerDocumentosJugador();
-  const delegados = contarDelegadosCategoria(nombreCategoria, equipos);
   const simulacion = estado.ultimaSimulacionPlanner;
   const simulacionActual =
     simulacion &&
@@ -10981,9 +10682,9 @@ function calcularPreparacionTorneo(nombreCategoria) {
       detalle: `${documentosEquipo.length} requisitos por equipo y ${documentosJugador.length} por jugador configurados.`
     },
     {
-      estado: delegados >= Math.max(1, Math.min(equipos.length, 2)) ? "ok" : "warn",
+      estado: "warn",
       titulo: "Delegados y permisos",
-      detalle: delegados ? `${delegados} delegados vinculados a equipos de esta categoria.` : "No se detectaron delegados vinculados a esta categoria en las claves actuales."
+      detalle: "Verifique en Administración que cada delegado tenga una cuenta individual y los equipos autorizados."
     },
     {
       estado: cierre?.estado === "cerrado" ? "ok" : partidos.length ? "warn" : "ok",
@@ -11953,7 +11654,7 @@ async function inicializar() {
 
     $("delegado-partido").addEventListener("change", completarInputsPartidoSeleccionado);
     $("delegado-guardar").addEventListener("click", guardarResultadoDelegado);
-    $("delegado-desbloquear").addEventListener("click", desbloquearDelegado);
+    $("delegado-ir-acceso")?.addEventListener("click", abrirAccesoInstitucional);
     $("delegado-documentacion").addEventListener("change", subirDocumentoDelegado);
     $("delegado-documentacion").addEventListener("change", subirDocumentoJugadorDelegado);
     $("delegado-documentacion").addEventListener("click", (event) => {
