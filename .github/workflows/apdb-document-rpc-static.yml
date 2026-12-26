@@ -11,6 +11,10 @@ on:
       - app_online.js
       - tests/apdb-document-rpc-contract.cjs
       - supabase/patches/apdb_2027_team_documents_secure_rpc_draft.sql
+      - supabase/migrations/20261226000000_apdb_scoped_document_audit_rpc.sql
+      - tests/security/apdb_document_audit_fixture.sql
+      - tests/security/apdb_document_rpc_fixture.sql
+      - tests/security/apdb_document_rpc_isolation.sql
       - .github/workflows/apdb-document-rpc-static.yml
       - tools/postgres-backup-restore.cjs
       - tests/postgres-backup-restore-contract.cjs
@@ -73,6 +77,7 @@ jobs:
       - name: Compile patch and exercise role isolation on synthetic schema
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/security/apdb_document_rpc_fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/security/apdb_document_audit_fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/patches/apdb_2027_team_documents_secure_rpc_draft.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/security/apdb_document_rpc_isolation.sql
 
