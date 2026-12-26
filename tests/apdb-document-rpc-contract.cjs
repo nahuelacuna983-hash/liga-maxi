@@ -12,6 +12,13 @@ assert.match(js, /\.rpc\("apdb_list_team_documents",\s*\{\s*p_categoria_id:\s*ca
 assert.doesNotMatch(js, /\.from\("v_team_documents_admin"\)/);
 assert.match(js, /\.rpc\("apdb_list_player_documents",\s*\{\s*p_categoria_id:\s*categoriaId\s*\}\)/);
 assert.doesNotMatch(js, /\.from\("v_player_documents_admin"\)/);
+assert.match(js, /\.rpc\("apdb_list_document_audit_results_scoped",\s*\{\s*p_categoria_id:\s*categoriaId\s*\}\)/);
+assert.doesNotMatch(js, /\.from\("v_document_audit_results_admin"\)/);
+assert.match(sql, /CREATE OR REPLACE FUNCTION public\.apdb_list_document_audit_results_scoped\(p_categoria_id uuid\)/i);
+assert.match(sql, /actor\.role NOT IN \('asociacion', 'admin_general'\)/i);
+assert.match(sql, /p\.can_review_documents/i);
+assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.apdb_list_document_audit_results_scoped\(uuid\) TO authenticated/i);
+assert.match(sql, /REVOKE ALL ON TABLE public\.v_document_audit_results_admin FROM authenticated/i);
 assert.match(sql, /CREATE OR REPLACE FUNCTION public\.apdb_list_team_documents\(p_categoria_id uuid\)/i);
 assert.match(sql, /SECURITY DEFINER/i);
 assert.match(sql, /auth\.uid\(\) IS NULL/i);
