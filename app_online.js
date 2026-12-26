@@ -905,6 +905,10 @@ function contextoPrivadoVigente(contexto) {
 
 async function cargarRequisitosDocumentales() {
   const contexto = capturarContextoPrivado();
+  if (!estado.authUser?.id || !estado.permisosAuth?.length) {
+    estado.requisitosDocumentales = [];
+    return estado.requisitosDocumentales;
+  }
   // Do not grant broad SELECT on document_requirements to resolve a 403.
   // This scoped RPC must be installed only after the reviewed Staging migration.
   const { data, error } = await supabaseClient.rpc("apdb_list_document_requirements_scoped", {
@@ -1111,8 +1115,8 @@ async function cargarDocumentosDriveCategoria(categoriaId, force = false) {
 async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
   const contexto = capturarContextoPrivado();
   if (!categoriaId) return [];
-  if (estado.authUser && estado.permisosAuth?.length &&
-      typeof puedeAccederAsociacion === "function" &&
+  if (!estado.authUser?.id || !estado.permisosAuth?.length ||
+      typeof puedeAccederAsociacion !== "function" ||
       !puedeAccederAsociacion(estado.permisosAuth)) {
     estado.auditoriaDocumentalPorCategoriaId[categoriaId] = [];
     return estado.auditoriaDocumentalPorCategoriaId[categoriaId];
@@ -1124,12 +1128,14 @@ async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
   }
 
   const { data, error } = await supabaseClient
-    .from("v_document_audit_results_admin")
-    .select("id, categoria_id, categoria_nombre, equipo_nombre, player_name, alcance, planilla_arbitro, document_type, declared_status, located_status, validated_status, valid_until, audit_status, risk_level, risk_order, observation, evidence_url, source_sheet, cutoff_date, created_at")
-    .eq("categoria_id", categoriaId)
-    .order("risk_order", { ascending: true })
-    .order("equipo_nombre", { ascending: true })
-    .order("player_name", { ascending: true });
+    .rpc("apdb_list_document_audit_results_scoped", { p_categoria_id: categoriaId });
+
+  const filas = Array.isArray(data) ? [...data] : [];
+  filas.sort((a, b) =>
+    Number(a.risk_order || 0) - Number(b.risk_order || 0) ||
+    String(a.equipo_nombre || "").localeCompare(String(b.equipo_nombre || "")) ||
+    String(a.player_name || "").localeCompare(String(b.player_name || ""))
+  );
 
   if (!contextoPrivadoVigente(contexto)) return [];
   if (error) {
@@ -1141,7 +1147,7 @@ async function cargarAuditoriaDocumentalCategoria(categoriaId, force = false) {
   }
 
   estado.auditoriaDocumentalError = "";
-  estado.auditoriaDocumentalPorCategoriaId[categoriaId] = data || [];
+  estado.auditoriaDocumentalPorCategoriaId[categoriaId] = filas;
   await cargarAuditoriasIACategoria(categoriaId, force);
   return estado.auditoriaDocumentalPorCategoriaId[categoriaId];
 }
@@ -4967,13 +4973,18 @@ async function refrescarCategoria(nombreCategoria, opciones = {}) {
     incluirAuditoria = true
   } = opciones;
   const categoria = estado.categorias.find((cat) => cat.nombre === nombreCategoria);
-  if (categoria && incluirDocumentacion) {
+  const tieneSesionInstitucional = Boolean(estado.authUser?.id && estado.permisosAuth?.length);
+  if (categoria && incluirDocumentacion && tieneSesionInstitucional) {
     await cargarEquiposCategoria(categoria.id, forzarDocumentacion);
     await cargarDocumentosCategoria(categoria.id, forzarDocumentacion);
     await cargarJugadoresCategoria(categoria.id, forzarDocumentacion);
     await cargarDocumentosJugadoresCategoria(categoria.id, forzarDocumentacion);
   }
-  if (categoria?.id && incluirAuditoria) await cargarAuditoriaDocumentalCategoria(categoria.id);
+  if (categoria?.id && incluirAuditoria && tieneSesionInstitucional &&
+      typeof puedeAccederAsociacion === "function" &&
+      puedeAccederAsociacion(estado.permisosAuth)) {
+    await cargarAuditoriaDocumentalCategoria(categoria.id);
+  }
 
   if (incluirPartidos) await cargarPartidosCategoria(nombreCategoria);
   if (incluirPlayoffs) await cargarResultadosPlayoffCategoria(nombreCategoria, true);
