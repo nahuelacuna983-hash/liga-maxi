@@ -23,12 +23,6 @@ BEGIN
      OR (SELECT count(*) FROM public.apdb_list_player_documents(cat_b)) <> 0 THEN
     RAISE EXCEPTION 'CROSS_ORGANIZATION_DATA_EXPOSED';
   END IF;
-  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped(cat_a)) <> 1 THEN
-    RAISE EXCEPTION 'Association A cannot read own audit outcomes';
-  END IF;
-  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped(cat_b)) <> 0 THEN
-    RAISE EXCEPTION 'Association A reads organization B audit outcomes';
-  END IF;
 END $$;
 
 -- Change effective subject; token still valid but the user differs.
@@ -61,6 +55,12 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM public.apdb_list_team_documents('30000000-0000-0000-0000-000000000002')) <> 0 THEN
     RAISE EXCEPTION 'Association A reads organization B';
+  END IF;
+  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000001')) <> 1 THEN
+    RAISE EXCEPTION 'Association A cannot read own audit outcomes';
+  END IF;
+  IF (SELECT count(*) FROM public.apdb_list_document_audit_results_scoped('30000000-0000-0000-0000-000000000002')) <> 0 THEN
+    RAISE EXCEPTION 'Association A reads organization B audit outcomes';
   END IF;
 END $$;
 
