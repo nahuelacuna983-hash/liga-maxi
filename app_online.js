@@ -6402,6 +6402,42 @@ async function iniciarSesionAuth() {
   await aplicarPermisosAutenticados(permisos);
 }
 
+async function solicitarRecuperacionAuth() {
+  const email = $("auth-email")?.value.trim() || "";
+  const status = $("auth-status");
+  if (!email) {
+    setStatus(status, "Ingresá tu email para recibir el enlace de recuperación.", "warn");
+    return;
+  }
+  const redirectTo = `${window.location.origin}${window.location.pathname}`;
+  setStatus(status, "Enviando enlace de recuperación...", "");
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) {
+    setStatus(status, "No se pudo enviar el enlace de recuperación.", "error");
+    return;
+  }
+  setStatus(status, "Si el email está registrado, recibirás un enlace para cambiar la contraseña.", "ok");
+}
+
+async function actualizarPasswordAuth() {
+  const password = $("auth-new-password")?.value || "";
+  const confirmation = $("auth-new-password-confirm")?.value || "";
+  const status = $("auth-status");
+  if (password.length < 8 || password !== confirmation) {
+    setStatus(status, "Las contraseñas deben coincidir y tener al menos 8 caracteres.", "warn");
+    return;
+  }
+  const { error } = await supabaseClient.auth.updateUser({ password });
+  if (error) {
+    setStatus(status, "No se pudo actualizar la contraseña.", "error");
+    return;
+  }
+  $("auth-recovery-panel").hidden = true;
+  $("auth-new-password").value = "";
+  $("auth-new-password-confirm").value = "";
+  setStatus(status, "Contraseña actualizada. Ya podés ingresar normalmente.", "ok");
+}
+
 async function cerrarSesionAuth() {
   limpiarEstadoPrivadoAuth();
   await supabaseClient.auth.signOut();
@@ -11392,10 +11428,16 @@ async function inicializar() {
     $("access-open-link")?.addEventListener("click", abrirLinkAccesoApp);
     $("access-install-app")?.addEventListener("click", instalarAccesoApp);
     $("auth-login")?.addEventListener("click", iniciarSesionAuth);
+    $("auth-recover")?.addEventListener("click", solicitarRecuperacionAuth);
+    $("auth-update-password")?.addEventListener("click", actualizarPasswordAuth);
     $("auth-logout")?.addEventListener("click", cerrarSesionAuth);
     $("auth-password")?.addEventListener("keydown", (event) => {
       if (event.key === "Enter") iniciarSesionAuth();
     });
+    if (new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery") {
+      $("auth-recovery-panel").hidden = false;
+      setStatus($("auth-status"), "Elegí una nueva contraseña para continuar.", "");
+    }
 
     poblarSelectCategorias("publico-categoria", CATEGORIAS_BASE);
     poblarSelectCategorias("fecha-categoria", CATEGORIAS_BASE);
