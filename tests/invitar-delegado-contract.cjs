@@ -1,0 +1,19 @@
+const fs = require('fs');
+const assert = require('assert');
+
+const fn = fs.readFileSync('supabase/functions/invitar-delegado/index.ts', 'utf8');
+const app = fs.readFileSync('app_online.js', 'utf8');
+
+assert.match(fn, /Authorization/);
+assert.match(fn, /auth\.getUser\(\)/);
+assert.match(fn, /role.*asociacion.*admin_general/s);
+assert.match(fn, /can_manage_users/);
+assert.match(fn, /auth\.admin\.inviteUserByEmail/);
+assert.match(fn, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.doesNotMatch(fn, /console\.(log|error).*serviceRoleKey/);
+assert.match(fn, /authentication_required/);
+assert.match(fn, /not_authorized/);
+assert.match(app, /functions\/v1\/invitar-delegado/);
+assert.doesNotMatch(app, /SUPABASE_SERVICE_ROLE_KEY|service_role|auth\.admin/);
+
+console.log('APDB_INVITE_DELEGATE_CONTRACT_OK');
