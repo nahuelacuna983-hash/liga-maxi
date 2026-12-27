@@ -21,7 +21,19 @@ Deno.serve(async (request) => {
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return response({ error: "invalid_email" }, 400);
-  const redirectTo = typeof body?.redirectTo === "string" && /^https:\/\//i.test(body.redirectTo) ? body.redirectTo : undefined;
+  const requestOrigin = request.headers.get("Origin");
+  let redirectTo: string | undefined;
+  if (typeof body?.redirectTo === "string" && body.redirectTo.trim()) {
+    try {
+      const candidate = new URL(body.redirectTo);
+      if (candidate.protocol !== "https:" || !requestOrigin || candidate.origin !== requestOrigin) {
+        return response({ error: "invalid_redirect" }, 400);
+      }
+      redirectTo = candidate.toString();
+    } catch {
+      return response({ error: "invalid_redirect" }, 400);
+    }
+  }
   const { data: invited, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, redirectTo ? { redirectTo } : undefined);
   if (inviteError) return response({ error: "invite_failed" }, 400);
   return response({ auth_user_id: invited.user.id, email: invited.user.email });
