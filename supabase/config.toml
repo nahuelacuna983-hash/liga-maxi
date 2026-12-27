@@ -23,5 +23,8 @@ enable_signup = true
 [storage]
 enabled = true
 
+[functions.invitar-delegado]
+verify_jwt = true
+
 [analytics]
 enabled = false

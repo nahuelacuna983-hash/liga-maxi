@@ -3,6 +3,7 @@ const assert = require('assert');
 
 const fn = fs.readFileSync('supabase/functions/invitar-delegado/index.ts', 'utf8');
 const app = fs.readFileSync('app_online.js', 'utf8');
+const config = fs.readFileSync('supabase/config.toml', 'utf8');
 
 assert.match(fn, /Authorization/);
 assert.match(fn, /auth\.getUser\(\)/);
@@ -18,5 +19,6 @@ assert.match(fn, /authentication_required/);
 assert.match(fn, /not_authorized/);
 assert.match(app, /functions\/v1\/invitar-delegado/);
 assert.doesNotMatch(app, /SUPABASE_SERVICE_ROLE_KEY|service_role|auth\.admin/);
+assert.match(config, /\[functions\.invitar-delegado\][\s\S]*verify_jwt = true/);
 
 console.log('APDB_INVITE_DELEGATE_CONTRACT_OK');
