@@ -2407,12 +2407,14 @@
       <h4>Alcance de delegados</h4>
       <p class="note">Asigná o revocá un equipo mediante las RPC autorizadas. El UUID identifica la identidad Auth del delegado.</p>
       <div class="planner-grid">
+        <div><label for="admin-delegado-email">Email del delegado</label><input id="admin-delegado-email" type="email" autocomplete="off" placeholder="delegado@club.com"></div>
         <div><label for="admin-delegado-auth-id">UUID Auth del delegado</label><input id="admin-delegado-auth-id" type="text" inputmode="text" autocomplete="off" placeholder="UUID del usuario delegado"></div>
         <div><label for="admin-delegado-permission-id">UUID del permiso a revocar</label><input id="admin-delegado-permission-id" type="text" inputmode="text" autocomplete="off" placeholder="Se informa al asignar"></div>
         <div><label for="admin-delegado-categoria">Categoria</label><select id="admin-delegado-categoria"></select></div>
         <div><label for="admin-delegado-equipo">Equipo</label><select id="admin-delegado-equipo"></select></div>
       </div>
       <div class="button-row">
+        <button id="admin-delegado-invitar" class="secondary" type="button">Invitar delegado</button>
         <button id="admin-delegado-asignar" class="secondary" type="button">Asignar alcance</button>
         <button id="admin-delegado-revocar" class="secondary" type="button">Revocar alcance</button>
       </div>

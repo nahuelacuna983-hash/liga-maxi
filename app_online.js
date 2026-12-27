@@ -8561,6 +8561,7 @@ async function inicializarAsociacion() {
 
   $("admin-alta-torneo")?.addEventListener("click", prepararAltaAdministrativa);
   $("admin-delegado-asignar")?.addEventListener("click", asignarAlcanceDelegado);
+  $("admin-delegado-invitar")?.addEventListener("click", invitarDelegado);
   $("admin-delegado-revocar")?.addEventListener("click", revocarAlcanceDelegado);
   $("admin-delegado-categoria")?.addEventListener("change", poblarEquiposAltaAdministrativa);
 
@@ -8803,6 +8804,31 @@ async function asignarAlcanceDelegado() {
     setStatus(status, `Alcance asignado. Permiso: ${permissionId}`, "ok");
   } catch (error) {
     setStatus(status, `No se pudo asignar el alcance: ${error.message}`, "error");
+  }
+}
+
+async function invitarDelegado() {
+  const status = $("admin-delegado-status");
+  const email = $("admin-delegado-email")?.value.trim().toLowerCase();
+  if (!estado.asociacionDesbloqueada || !estado.authSession?.access_token) return setStatus(status, "Iniciá sesión como Asociación para invitar delegados.", "error");
+  if (!email) return setStatus(status, "Completá el email del delegado.", "error");
+  const button = $("admin-delegado-invitar");
+  if (button) button.disabled = true;
+  setStatus(status, "Enviando invitación...", "info");
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/invitar-delegado`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${estado.authSession.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, redirectTo: `${window.location.origin}${window.location.pathname}` })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "No se pudo enviar la invitación.");
+    $("admin-delegado-auth-id").value = result.auth_user_id || "";
+    setStatus(status, "Invitación enviada. Verificá el UUID y asigná el alcance del delegado.", "ok");
+  } catch (error) {
+    setStatus(status, `No se pudo invitar: ${error.message}`, "error");
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
