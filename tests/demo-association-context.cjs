@@ -18,6 +18,6 @@ assert.equal(p.getCategories().length, 0);
 assert.equal(p.getMatches(category).length, apertureMatches, 'old data remains stored but is not in active category scope');
 assert.deepEqual(p.getCategories(clausura.id), []);
 p.setActiveTournament('asoc-demo', aperture);
-assert.equal(p.getCategories().length, 2);
+assert.deepEqual(p.getCategories().map((item) => item.nombre), ['Maxi +35 A', 'Maxi +35 B', 'Femenino']);
 assert.equal(p.getMatches(category).length, apertureMatches);
 console.log('DEMO_ASSOCIATION_CONTEXT_OK');
