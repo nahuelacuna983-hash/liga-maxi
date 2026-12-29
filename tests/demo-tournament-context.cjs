@@ -12,6 +12,6 @@ assert.deepEqual(p.getCategories(), [], 'new tournament has no inherited categor
 assert.deepEqual(p.getMatches(originalCategory).length, before, 'previous tournament fixture preserved');
 assert.throws(() => p.generateFixture('asoc-demo', originalCategory), /no puede generar|fuera del torneo activo/);
 p.setActiveTournament('asoc-demo', original);
-assert.equal(p.getCategories().length, 2);
+assert.deepEqual(p.getCategories().map((item) => item.nombre), ['Maxi +35 A', 'Maxi +35 B', 'Femenino']);
 assert.equal(p.getMatches(originalCategory).length, before);
 console.log('DEMO_TOURNAMENT_CONTEXT_OK');
