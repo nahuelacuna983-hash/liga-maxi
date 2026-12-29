@@ -7,6 +7,16 @@ const corsHeadersFor = (request: Request) => {
   return origin && allowedOrigins.has(origin) ? { ...baseCorsHeaders, "Access-Control-Allow-Origin": origin, Vary: "Origin" } : baseCorsHeaders;
 };
 const response = (request: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeadersFor(request), "Content-Type": "application/json" } });
+const readKeyMap = (name: string) => {
+  try {
+    const raw = Deno.env.get(name);
+    return raw ? JSON.parse(raw) as Record<string, string> : {};
+  } catch {
+    return {};
+  }
+};
+const publishableKeys = readKeyMap("SUPABASE_PUBLISHABLE_KEYS");
+const secretKeys = readKeyMap("SUPABASE_SECRET_KEYS");
 
 Deno.serve(async (request) => {
   const origin = request.headers.get("Origin");
@@ -15,7 +25,9 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return response(request, { error: "method_not_allowed" }, 405);
   const authorization = request.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return response(request, { error: "authentication_required" }, 401);
-  const url = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY"), serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = publishableKeys.default || Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = secretKeys.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !anonKey || !serviceRoleKey) return response(request, { error: "function_not_configured" }, 503);
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
   const { data: userData, error: userError } = await userClient.auth.getUser();
